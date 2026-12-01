@@ -861,6 +861,18 @@ jobs:
         if: ${{ env.BUILD_THIS == 'true' && matrix.mode == 'cross-qemu' }}
         run: docker run --privileged --rm tonistiigi/binfmt:latest --install ${{ matrix.platform }}
 
+      - name: Resolve the Debian mirror for 32-bit containers
+        if: ${{ env.BUILD_THIS == 'true' && matrix.image == 'i386/debian:bookworm' }}
+        id: debian_mirror
+        run: |
+          set -euo pipefail
+          if ! ipv4=$(getent ahostsv4 deb.debian.org | awk 'NR == 1 { print $1 }') ||
+             [[ ! "$ipv4" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo '::error::The runner could not resolve an IPv4 address for deb.debian.org.'
+            exit 1
+          fi
+          echo "ipv4=$ipv4" >> "$GITHUB_OUTPUT"
+
       - name: Build (in a container of the target architecture)
         if: ${{ env.BUILD_THIS == 'true' && (matrix.mode == 'container') }}
         run: |
@@ -873,6 +885,7 @@ jobs:
           #
           # i386 needs no emulation - an x86_64 CPU runs it natively.
           docker run --rm ${{ matrix.platform == 'i386' && '--network host' || '' }} --platform ${{ matrix.docker_platform }} \
+            ${{ steps.debian_mirror.outputs.ipv4 && format('--add-host deb.debian.org:{0}', steps.debian_mirror.outputs.ipv4) || '' }} \
             -v "$PWD":/src -w /src \
             -e MAKEFLAGS="-j$(nproc)" \
             -e CFLAGS="${{ matrix.pie_cflags }}" -e CXXFLAGS="${{ matrix.pie_cflags }}" \
@@ -931,6 +944,7 @@ jobs:
           # it and the build would silently come out ARMv7. Empty for every
           # platform that does not set it, which leaves CC exactly as it was.
           docker run --rm --network host --platform "${{ matrix.docker_platform || 'linux/amd64' }}" \
+            ${{ steps.debian_mirror.outputs.ipv4 && format('--add-host deb.debian.org:{0}', steps.debian_mirror.outputs.ipv4) || '' }} \
             -v "$PWD":/src -w /src \
             -e CC="${{ matrix.triple }}-gcc ${{ matrix.extra_cflags }}" \
             -e CXX="${{ matrix.triple }}-g++ ${{ matrix.extra_cflags }}" \
