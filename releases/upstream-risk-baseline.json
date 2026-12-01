@@ -16,8 +16,58 @@
     "configure.py": [
       "https://github\\.com/llvm/llvm-project/blob/68b03cf380e61c86aa59f94a10e8ce2d4c10cbb0/clang/lib/Driver/ToolChains/Gnu\\.cpp#L351-L366"
     ],
+    "deps/crates/vendor/diplomat-runtime-v0_15/src/wasm_glue.rs": [
+      "https://blog\\.rust\\-lang\\.org/2026/04/04/changes\\-to\\-webassembly\\-targets\\-and\\-handling\\-undefined\\-symbols/\\#what\\-is\\-going\\-to\\-break\\-and\\-how\\-to\\-fix"
+    ],
+    "deps/crates/vendor/displaydoc-v0_2/src/lib.rs": [
+      "https://docs\\.rs/displaydoc/0\\.2\\.6"
+    ],
+    "deps/crates/vendor/quote-v1/src/lib.rs": [
+      "https://docs\\.rs/quote/1\\.0\\.46"
+    ],
+    "deps/crates/vendor/smallvec-v1/src/lib.rs": [
+      "https://github\\.com/rust\\-lang/rust/issues/157743"
+    ],
+    "deps/crates/vendor/syn-v2/src/lib.rs": [
+      "https://docs\\.rs/syn/2\\.0\\.118"
+    ],
+    "deps/crates/vendor/temporal_rs-v0_2/src/builtins/core/duration/tests.rs": [
+      "https://github\\.com/tc39/proposal\\-temporal/issues/3316",
+      "https://github\\.com/tc39/test262/commit/a70493eb104948583a7928d50eac28b6c81114bf"
+    ],
+    "deps/crates/vendor/temporal_rs-v0_2/src/builtins/core/zoned_date_time/tests.rs": [
+      "https://github\\.com/tc39/test262/pull/5047"
+    ],
+    "deps/perfetto/sdk/perfetto.cc": [
+      "https://github\\.com/google/perfetto/discussions/4508",
+      "https://github\\.com/google/perfetto/discussions/7112",
+      "https://github\\.com/google/perfetto/discussions/7120",
+      "https://github\\.com/google/perfetto/issues/7504",
+      "https://perfetto\\.dev/docs/design\\-docs/api\\-and\\-abi\\#shmem\\-abi"
+    ],
+    "deps/perfetto/sdk/perfetto.h": [
+      "https://crsrc\\.org/c/services/tracing/public/cpp/perfetto/traced_value_proto_writer\\.cc",
+      "https://github\\.com/google/perfetto/discussions/4508"
+    ],
     "deps/undici/src/lib/cache/sqlite-cache-store.js": [
       "https://www\\.sqlite\\.org/rescode\\.html#busy"
+    ],
+    "lib/internal/abort_controller.js": [
+      "https://github\\.com/nodejs/node/issues/66192"
+    ],
+    "tools/actions/review_backport.sh": [
+      "https://github\\.com/\\$\\{GH_REPO:\\-nodejs/node",
+      "https://github\\.com/\\*/pull/\\[0\\-9"
+    ],
+    "tools/dep_updaters/update-root-certs.mjs": [
+      "https://ccadb\\.my\\.salesforce\\-sites\\.com/mozilla/IncludedRootCertificateReport"
+    ],
+    "tools/eslint-rules/iterator-result-value-first.js": [
+      "https://source\\.chromium\\.org/chromium/chromium/src/\\+/main:v8/src/init/bootstrapper\\.cc;l=746\\-754;drc=e8ac4914ee6b24442aed773d3a041451692b6a9c",
+      "https://tc39\\.es/ecma262/multipage/abstract\\-operations\\.html\\#sec\\-createiterresultobject"
+    ],
+    "tools/perfetto/get_trace_processor.py": [
+      "https://github\\.com/google/perfetto/releases/download/v\\{version"
     ]
   },
   "files": {
