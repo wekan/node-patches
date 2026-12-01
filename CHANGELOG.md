@@ -103,6 +103,16 @@ and updates the following dependencies:
 and fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/node-patches/commit/6e52b9f5abfb61aaa1e0829eb19af66ee5ac1d1c">Fix Windows linking and Debian package setup in GitHub Actions</a>. Thanks to xet7.</summary>
+
+Windows x64 and ARM64 link the SDK synchronization library required by
+Rust-backed Temporal. The i386 and ARM Debian build containers use the
+runner's network and retry package downloads. Failed package index updates
+stop the job before package installation.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/node-patches/commit/1d9326f">Allow reviewed v26.14.0 upstream references</a>. Thanks to xet7.</summary>
 
 Record 22 exact URL matches in their 14 upstream source files. The full
