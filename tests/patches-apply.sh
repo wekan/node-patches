@@ -205,13 +205,25 @@ PY
     cc_bin="$(command -v cc || command -v gcc || command -v clang || true)"
     if [ -z "$cc_bin" ] || ! command -v nm >/dev/null; then
       echo "  skip openbsd-arm64 cpu_check_features (no C compiler or nm here)"
-    elif "$cc_bin" -c -w -U__linux__ -D__OpenBSD__ -D__aarch64__ -D__ARM_NEON -D__ARM_NEON__ \
-         -DCRC32_ARMV8_CRC32 -DDEFLATE_SLIDE_HASH_NEON -Ideps/zlib \
-         -o "$TMP/cpu_features.o" deps/zlib/cpu_features.c 2>"$TMP/cpu_features.err" &&
-       nm "$TMP/cpu_features.o" | grep -qE ' T _?cpu_check_features$'; then
-      ok "openbsd-arm64 zlib defines cpu_check_features"
     else
-      fail "openbsd-arm64 zlib does not define cpu_check_features: $(head -3 "$TMP/cpu_features.err" | tr '\n' ' ')"
+      # This uses a host compiler, so supply the OpenBSD libc declaration
+      # instead of accidentally selecting the host's Linux auxv header.
+      mkdir -p "$TMP/openbsd-headers/sys"
+      cat > "$TMP/openbsd-headers/sys/auxv.h" <<'EOF'
+#define AT_HWCAP 16
+#define HWCAP_PMULL (1UL << 4)
+#define HWCAP_CRC32 (1UL << 7)
+int elf_aux_info(int aux, void *buf, int buflen);
+EOF
+      if "$cc_bin" -c -w -Werror=implicit-function-declaration -U__linux__ -D__OpenBSD__ -D__aarch64__ \
+           -D__ARM_NEON -D__ARM_NEON__ -DCRC32_ARMV8_CRC32 -DDEFLATE_SLIDE_HASH_NEON \
+           -I"$TMP/openbsd-headers" -Ideps/zlib \
+           -o "$TMP/cpu_features.o" deps/zlib/cpu_features.c 2>"$TMP/cpu_features.err" &&
+         nm "$TMP/cpu_features.o" | grep -qE ' T _?cpu_check_features$'; then
+        ok "openbsd-arm64 zlib defines cpu_check_features"
+      else
+        fail "openbsd-arm64 zlib does not define cpu_check_features: $(head -3 "$TMP/cpu_features.err" | tr '\n' ' ')"
+      fi
     fi
     rm -f "$TMP/cpu_features.o" "$TMP/cpu_features.err"
   fi

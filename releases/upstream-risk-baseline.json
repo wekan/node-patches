@@ -13,6 +13,9 @@
     "scope": "Automated URL/hash comparison baseline from official source. No configured suspicious keywords or denied hashes detected; not a certification of all upstream behavior."
   },
   "allowUrlPatternsByFile": {
+    "configure.py": [
+      "https://github\\.com/llvm/llvm-project/blob/68b03cf380e61c86aa59f94a10e8ce2d4c10cbb0/clang/lib/Driver/ToolChains/Gnu\\.cpp#L351-L366"
+    ],
     "deps/undici/src/lib/cache/sqlite-cache-store.js": [
       "https://www\\.sqlite\\.org/rescode\\.html#busy"
     ]

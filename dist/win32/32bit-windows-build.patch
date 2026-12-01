@@ -118,9 +118,10 @@ index e614c39a6b5..7bebdcdc485 100644
 diff --git a/vcbuild.bat b/vcbuild.bat
 --- a/vcbuild.bat
 +++ b/vcbuild.bat
-@@ -273,10 +273,8 @@
+@@ -285,11 +285,9 @@
  if defined v8temporal       set configure_flags=%configure_flags% --v8-enable-temporal-support
  if defined v8windbg         set configure_flags=%configure_flags% --enable-v8windbg
+ if defined with_perfetto    set configure_flags=%configure_flags% --with-perfetto
  
 -if "%target_arch%"=="x86" (
 -  echo "32-bit Windows builds are not supported anymore."

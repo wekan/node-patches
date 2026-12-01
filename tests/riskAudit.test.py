@@ -57,6 +57,22 @@ class RiskAudit(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'main.js: new URL'):
             r.inspect(self.root, policy)
 
+    def test_upstream_clang_reference_is_allowed_only_in_configure(self):
+        policy = json.loads((ROOT/'releases/upstream-risk-baseline.json').read_text())
+        url = ('https://github.com/llvm/llvm-project/blob/68b03cf380e61c86aa59f94a10e8ce2d4c10cbb0'
+               '/clang/lib/Driver/ToolChains/Gnu.cpp#L351-L366')
+        configure = self.root/'configure.py'
+        configure.write_text('# ' + url + '\n')
+        self.file.write_text('')
+        r.inspect(self.root, policy)
+        self.file.write_text('// ' + url)
+        with self.assertRaisesRegex(ValueError, 'main.js: new URL'):
+            r.inspect(self.root, policy)
+        self.file.write_text('')
+        configure.write_text('# ' + url + '?unexpected=1\n')
+        with self.assertRaisesRegex(ValueError, 'configure.py: new URL'):
+            r.inspect(self.root, policy)
+
     def test_ordinary_hash_changes_and_local_logging_do_not_block(self):
         self.file.write_text('console.log("more local diagnostics"); fetch("https://service.example/api");')
         r.inspect(self.root,self.policy)
