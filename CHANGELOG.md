@@ -103,6 +103,14 @@ and updates the following dependencies:
 and fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/node-patches/commit/1d9326f">Allow reviewed v26.14.0 upstream references</a>. Thanks to xet7.</summary>
+
+Record 22 exact URL matches in their 14 upstream source files. The full
+v26.14.0 source passes the release audit with these scoped entries.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/node-patches/commit/8b926c8">Refresh checks for Node.js v26.14.0</a>. Thanks to xet7.</summary>
 
 Scope the upstream Clang citation to its exact URL in configure.py. Refresh
