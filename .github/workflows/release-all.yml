@@ -872,7 +872,7 @@ jobs:
           # convenience: it is the only arrangement that builds.
           #
           # i386 needs no emulation - an x86_64 CPU runs it natively.
-          docker run --rm --platform ${{ matrix.docker_platform }} \
+          docker run --rm ${{ matrix.platform == 'i386' && '--network host' || '' }} --platform ${{ matrix.docker_platform }} \
             -v "$PWD":/src -w /src \
             -e MAKEFLAGS="-j$(nproc)" \
             -e CFLAGS="${{ matrix.pie_cflags }}" -e CXXFLAGS="${{ matrix.pie_cflags }}" \
@@ -880,7 +880,7 @@ jobs:
             ${{ matrix.image }} \
             sh -c '
               set -eu
-              ${{ matrix.pkg_install || 'apt-get update && apt-get install -y --no-install-recommends build-essential python3 ninja-build ca-certificates' }}
+              ${{ matrix.pkg_install || 'apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update && apt-get -o Acquire::Retries=3 install -y --no-install-recommends build-essential python3 ninja-build ca-certificates' }}
               ./configure ${{ matrix.configure_flags }}
               make -j"$(nproc)"
               strip out/Release/node
@@ -930,7 +930,7 @@ jobs:
           # __ARM_ARCH_6*__), so a -march that is only in CFLAGS is invisible to
           # it and the build would silently come out ARMv7. Empty for every
           # platform that does not set it, which leaves CC exactly as it was.
-          docker run --rm --platform "${{ matrix.docker_platform || 'linux/amd64' }}" \
+          docker run --rm --network host --platform "${{ matrix.docker_platform || 'linux/amd64' }}" \
             -v "$PWD":/src -w /src \
             -e CC="${{ matrix.triple }}-gcc ${{ matrix.extra_cflags }}" \
             -e CXX="${{ matrix.triple }}-g++ ${{ matrix.extra_cflags }}" \
@@ -941,8 +941,8 @@ jobs:
             ${{ matrix.image }} \
             sh -c '
               set -eu
-              apt-get update
-              apt-get install -y --no-install-recommends \
+              apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update
+              apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
                 build-essential python3 ninja-build ca-certificates \
                 ${{ matrix.apt_packages }}
               ./configure ${{ matrix.configure_flags }}
@@ -1019,6 +1019,23 @@ jobs:
         continue-on-error: true
         shell: cmd
         run: choco install nasm -y --no-progress
+
+      - name: Link the Windows SDK synchronization library for Temporal
+        if: ${{ env.BUILD_THIS == 'true' && matrix.mode == 'windows' && matrix.platform != 'win32' }}
+        shell: bash
+        run: |
+          python - <<'PYTHON'
+          from pathlib import Path
+
+          path = Path('deps/crates/crates.gyp')
+          source = path.read_text(encoding='utf-8')
+          if "'-lsynchronization'" not in source and "'Synchronization.lib'" not in source:
+              anchor = "'-lntdll',"
+              if source.count(anchor) != 1:
+                  raise SystemExit('Cannot locate the Windows libraries for node_crates')
+              source = source.replace(anchor, anchor + "\n              '-lsynchronization',")
+              path.write_text(source, encoding='utf-8')
+          PYTHON
 
       - name: Build (Windows)
         if: ${{ env.BUILD_THIS == 'true' && (matrix.mode == 'windows') }}
