@@ -103,6 +103,15 @@ and updates the following dependencies:
 and fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/node-patches/commit/8b926c8">Refresh checks for Node.js v26.14.0</a>. Thanks to xet7.</summary>
+
+Scope the upstream Clang citation to its exact URL in configure.py. Refresh
+the Windows x86 patch for the new Perfetto option and give the host-side
+OpenBSD zlib compile test the target libc declaration.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/node-patches/commit/adc748d">A finished staged openbsd-arm64 build is published, not saved as partial again</a>. Thanks to xet7.</summary>
 
 v26.13.0's openbsd-arm64 linked `node` and passed runtime-smoke in stage 11,
