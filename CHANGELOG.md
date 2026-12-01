@@ -109,6 +109,8 @@ Windows x64 and ARM64 link the SDK synchronization library required by
 Rust-backed Temporal. The i386 and ARM Debian build containers use the
 runner's network and retry package downloads. Failed package index updates
 stop the job before package installation.
+The i386, armv6, armhf and armv7 jobs also resolve the Debian mirror on
+the runner and pass its IPv4 address to Docker. [DNS fix](https://github.com/wekan/node-patches/commit/bf27da8165d936ac66fdd7666a3d0e0d0cfc784d).
 
 </details>
 
