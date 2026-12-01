@@ -111,6 +111,9 @@ runner's network and retry package downloads. Failed package index updates
 stop the job before package installation.
 The i386, armv6, armhf and armv7 jobs also resolve the Debian mirror on
 the runner and pass its IPv4 address to Docker. [DNS fix](https://github.com/wekan/node-patches/commit/bf27da8165d936ac66fdd7666a3d0e0d0cfc784d).
+Run #44 then hit a socket error in the 32-bit image. Its four build jobs
+now run without Docker's default seccomp profile, and i386 stops at a
+failed package update. [Workflow fix](https://github.com/wekan/node-patches/commit/e029b61073f66f6948c24f29cfe3f9df3015c83f).
 
 </details>
 
