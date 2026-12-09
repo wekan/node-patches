@@ -38,6 +38,18 @@
     "deps/crates/vendor/temporal_rs-v0_2/src/builtins/core/zoned_date_time/tests.rs": [
       "https://github\\.com/tc39/test262/pull/5047"
     ],
+    "deps/libffi/ltmain.sh": [
+      "https://gnu\\.org/licenses/gpl\\.html",
+      "https://www\\.gnu\\.org/gethelp/",
+      "https://www\\.gnu\\.org/licenses/gpl\\-2\\.0\\.html",
+      "https://www\\.gnu\\.org/s/libtool/"
+    ],
+    "deps/openssl/openssl/crypto/hpke/hpke.c": [
+      "https://developers\\.redhat\\.com/articles/2024/12/11/making\\-memcpynull\\-null\\-0\\-well\\-defined"
+    ],
+    "deps/openssl/openssl/crypto/mem_clr.c": [
+      "https://developers\\.redhat\\.com/articles/2024/12/11/making\\-memcpynull\\-null\\-0\\-well\\-defined"
+    ],
     "deps/perfetto/sdk/perfetto.cc": [
       "https://github\\.com/google/perfetto/discussions/4508",
       "https://github\\.com/google/perfetto/discussions/7112",
@@ -48,6 +60,9 @@
     "deps/perfetto/sdk/perfetto.h": [
       "https://crsrc\\.org/c/services/tracing/public/cpp/perfetto/traced_value_proto_writer\\.cc",
       "https://github\\.com/google/perfetto/discussions/4508"
+    ],
+    "deps/simdjson/simdjson.cpp": [
+      "https://github\\.com/vitaut/zmij"
     ],
     "deps/undici/src/lib/cache/sqlite-cache-store.js": [
       "https://www\\.sqlite\\.org/rescode\\.html#busy"

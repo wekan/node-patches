@@ -102,6 +102,11 @@ and updates the following dependencies:
 
 and fixes the following bugs:
 
+- Fix Node.js v26.15.0 builds blocked by the upstream source audit. Allow
+  the reviewed GNU Libtool license and help links, OpenSSL's C language
+  reference, and simdjson's Zmij attribution only in their source files.
+  Thanks to xet7.
+
 <details>
 <summary><a href="https://github.com/wekan/node-patches/commit/6e52b9f5abfb61aaa1e0829eb19af66ee5ac1d1c">Fix Windows linking and Debian package setup in GitHub Actions</a>. Thanks to xet7.</summary>
 
