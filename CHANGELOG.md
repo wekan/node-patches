@@ -233,6 +233,12 @@ platforms were built by the Release All Missing run of 2026-11-16.
 `tests/workflow-logic.sh` runs the workflow's own loop against a fake git: two
 refusals are retried, and four fail the step.
 
+The [December 9 Release All run](https://github.com/wekan/node-patches/actions/runs/48281231783)
+verified that the mac-arm64 and android-armv7 runners both cloned v26.15.0
+and reached the upstream source audit. The audit blocked the builds before
+compilation. The [source policy fix](https://github.com/wekan/node-patches/commit/5af72299d24af6d2b3bc84a9c535dc66619fd09d)
+addresses those findings.
+
 </details>
 
 Thanks to above GitHub users for their contributions and translators for their translations.
