@@ -19,7 +19,7 @@ sections are version-agnostic and carry forward across upstream releases.
 | `win32/` | win32 | Windows 32-bit build restoration (upstream removed it in Node 23). |
 | `openbsd/` | openbsd-x64, openbsd-arm64 | OpenBSD: the OpenBSD ports `lang/node` patches (by Volker Schlecht and others), rebased onto Node 26 - V8's OpenBSD platform and embedded-code section, W^X and retguard, IBT/BTI, abseil/highway, `wxneeded`. Also the bundled OpenSSL's source lists, and zlib's `cpu_check_features()` on arm64. |
 | `bsd-arm64/` | openbsd-arm64 | Node's bundled OpenSSL for a BSD on arm64: the no-asm source list and the 31 no-asm dispatcher headers point at `linux-aarch64/no-asm` (configured `--openssl-no-asm`); before, they fell through to linux-x86_64 sources and linux-elf headers. |
-| `netbsd/` | netbsd-x64, netbsd-arm64 | NetBSD: pkgsrc's `lang/nodejs` patches for Node 26.11.1 - `netbsd` in the gyp OS lists, c-ares config, V8 platform and memory fixes, header includes. |
+| `netbsd/` | netbsd-x64, netbsd-arm64, netbsd-i386, netbsd-armv6, netbsd-armv7 | NetBSD: pkgsrc's `lang/nodejs` patches for Node 26.11.1 - `netbsd` in the gyp OS lists, c-ares config, V8 platform and memory fixes, header includes. |
 | `android/` | android-arm64, android-armv7, android-x64, android-x86 | Android/Termux: Termux's nodejs patches adapted (paths, `localhost` on IPv6, gyp `OS=="android"`, bionic runtime fixes) and zlib CPU features via `getauxval`. |
 
 ## Apply-map
@@ -45,6 +45,9 @@ with the build matrix in [`../.github/workflows/release-all.yml`](../.github/wor
 | openbsd-arm64 | `all`, `openbsd`, `bsd-arm64` |
 | netbsd-x64 | `all`, `netbsd` |
 | netbsd-arm64 | `all`, `netbsd`, `bsd-arm64` |
+| netbsd-i386 | `all`, `ia32`, `netbsd` |
+| netbsd-armv6 | `all`, `armv6`, `netbsd` |
+| netbsd-armv7 | `all`, `arm`, `netbsd` |
 
 `all/` is applied first, then each family/platform section, in the order above.
 Two sections of one build may touch the same file - android-x86's `ia32/` and

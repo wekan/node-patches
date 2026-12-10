@@ -11,10 +11,13 @@ const expected = {
 }[process.argv[2]];
 if (expected) assert.equal(process.arch, expected, 'built runtime has wrong architecture');
 // The BSDs: the binary must say it is that BSD and that CPU.
-const bsd = /^(freebsd|openbsd|netbsd)-(x64|arm64)$/.exec(String(process.argv[2]));
+const bsd = /^(freebsd|openbsd|netbsd)-(x64|arm64|i386|armv6|armv7)$/.exec(String(process.argv[2]));
 if (bsd) {
   assert.equal(process.platform, bsd[1], 'built runtime is not this BSD');
-  assert.equal(process.arch, bsd[2], 'built runtime has wrong architecture');
+  if (bsd[2] === 'armv6' || bsd[2] === 'armv7') {
+    assert.equal(String(process.config.variables.arm_version), bsd[2].slice(-1), 'wrong ARM instruction baseline');
+  }
+  assert.equal(process.arch, ({ i386: 'ia32', armv6: 'arm', armv7: 'arm' })[bsd[2]] || bsd[2], 'built runtime has wrong architecture');
 }
 // musl (WeKan's Docker image, built in Alpine): that CPU, and no glibc - the
 // report names the glibc a binary runs on, and a musl binary has none.

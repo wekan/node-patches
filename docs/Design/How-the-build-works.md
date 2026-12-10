@@ -94,7 +94,9 @@ Node 26:
   `dist/netbsd`. The build uses GCC 14 from pkgsrc with libstdc++ linked in,
   sets `GYP_DEFINES=OS=netbsd`, and runs `paxctl +m` on `mksnapshot`,
   `node_mksnapshot` and `node`. ARM64 also uses the BSD ARM64 OpenSSL patch
-  and resumes from checkpoints between VM jobs.
+  and resumes from checkpoints between VM jobs. The i386, ARMv6 and ARMv7
+  builds use checksum-verified NetBSD 10.1 32-bit userland sets and pkgsrc
+  GCC 14 inside a matching 64-bit guest. A null mount reuses the source tree.
 
 Each binary then runs `tests/runtime-smoke.cjs` inside its own VM, which checks
 that it reports that BSD and CPU. Node 24 also supports AIX

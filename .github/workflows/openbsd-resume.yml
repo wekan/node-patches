@@ -118,7 +118,7 @@ jobs:
           run: sh _patches/releases/build-openbsd.sh ${{ inputs.platform }} ${{ inputs.configure_flags }}
 
       - name: Build natively in NetBSD
-        if: ${{ env.RESUMING == 'true' && inputs.platform == 'netbsd-arm64' }}
+        if: ${{ env.RESUMING == 'true' && startsWith(inputs.platform, 'netbsd-') }}
         uses: vmactions/netbsd-vm@c8a0d7ddb84619a7a8cc4e652efa7950b3fd9f92
         with:
           release: '10.1'
@@ -128,8 +128,8 @@ jobs:
           envs: 'STAGE_DEADLINE'
           prepare: |
             /usr/sbin/pkg_add pkgin
-            pkgin -y install gcc14 python313 gmake bash
-          run: sh _patches/releases/build-openbsd.sh ${{ inputs.platform }} ${{ inputs.configure_flags }}
+            pkgin -y install gcc14 python313 gmake bash curl
+          run: sh _patches/releases/build-netbsd.sh ${{ inputs.platform }} ${{ inputs.configure_flags }}
 
       - name: Save the partial build for the next stage
         if: ${{ env.RESUMING == 'true' && hashFiles('.stage-partial') != '' }}

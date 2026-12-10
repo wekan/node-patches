@@ -28,6 +28,11 @@ case "$platform" in
     export CC=/usr/pkg/gcc14/bin/gcc CXX=/usr/pkg/gcc14/bin/g++
     export LDFLAGS="-static-libstdc++ -static-libgcc"
     export GYP_DEFINES=OS=netbsd
+    case "${NETBSD32_PORT:-}" in
+      i386) export CXXFLAGS="-mstackrealign" ;;
+      earmv6hf) export CFLAGS="-march=armv6" CXXFLAGS="-march=armv6" ;;
+      earmv7hf) export CFLAGS="-march=armv7-a" CXXFLAGS="-march=armv7-a" ;;
+    esac
     ;;
   openbsd-*)
     # V8 runs generated code from mksnapshot and needs a wxallowed filesystem.
@@ -116,6 +121,16 @@ fi
 
 strip out/Release/node
 case "$platform" in
-  netbsd-*) /usr/sbin/paxctl +m out/Release/node ;;
+  netbsd-*)
+    /usr/sbin/paxctl +m out/Release/node
+    if [ -n "${NETBSD32_PORT:-}" ]; then
+      ldd out/Release/node > out/Release/node.ldd
+      if grep -Eq '/usr/pkg/|not found' out/Release/node.ldd; then
+        cat out/Release/node.ldd >&2
+        echo 'The Node.js binary must run without pkgsrc libraries installed.' >&2
+        exit 1
+      fi
+    fi
+    ;;
 esac
 ./out/Release/node _patches/tests/runtime-smoke.cjs "$platform"

@@ -647,6 +647,26 @@ jobs:
             configure_flags: --openssl-no-asm
             staged: true
             timeout_minutes: 355
+          - platform: netbsd-i386
+            mode: netbsd
+            vm_arch: x86_64
+            runs_on: ubuntu-24.04
+            configure_flags: --dest-cpu=ia32 --no-cross-compiling
+            timeout_minutes: 340
+          - platform: netbsd-armv7
+            mode: netbsd
+            vm_arch: aarch64
+            runs_on: ubuntu-24.04
+            configure_flags: --dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling
+            staged: true
+            timeout_minutes: 355
+          - platform: netbsd-armv6
+            mode: netbsd
+            vm_arch: aarch64
+            runs_on: ubuntu-24.04
+            configure_flags: --dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling
+            staged: true
+            timeout_minutes: 355
           # Android, all four CPUs Android runs on, for Termux. Termux packages
           # Node.js itself, but behind upstream and linked to Termux's shared
           # OpenSSL/ICU/SQLite/c-ares/zlib/libffi, so it cannot be carried inside
@@ -1209,8 +1229,8 @@ jobs:
           envs: 'STAGE_DEADLINE'
           prepare: |
             /usr/sbin/pkg_add pkgin
-            pkgin -y install gcc14 python313 gmake bash
-          run: sh _patches/releases/build-openbsd.sh ${{ matrix.platform }} ${{ matrix.configure_flags }}
+            pkgin -y install gcc14 python313 gmake bash curl
+          run: sh _patches/releases/build-netbsd.sh ${{ matrix.platform }} ${{ matrix.configure_flags }}
 
       # The deadline came first: save the whole workspace - the patched tree
       # and out/, with their timestamps, so make resumes instead of starting
@@ -1360,7 +1380,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [openbsd-arm64, netbsd-arm64]
+        include:
+          - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
+          - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
@@ -1368,7 +1392,7 @@ jobs:
     with:
       platform: ${{ matrix.platform }}
       vm_arch: aarch64
-      configure_flags: --openssl-no-asm
+      configure_flags: ${{ matrix.configure_flags }}
       previous: '1'
       stage: '2'
       last: false
@@ -1382,7 +1406,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [openbsd-arm64, netbsd-arm64]
+        include:
+          - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
+          - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
@@ -1390,7 +1418,7 @@ jobs:
     with:
       platform: ${{ matrix.platform }}
       vm_arch: aarch64
-      configure_flags: --openssl-no-asm
+      configure_flags: ${{ matrix.configure_flags }}
       previous: '2'
       stage: '3'
       last: false
@@ -1404,7 +1432,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [openbsd-arm64, netbsd-arm64]
+        include:
+          - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
+          - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
@@ -1412,7 +1444,7 @@ jobs:
     with:
       platform: ${{ matrix.platform }}
       vm_arch: aarch64
-      configure_flags: --openssl-no-asm
+      configure_flags: ${{ matrix.configure_flags }}
       previous: '3'
       stage: '4'
       last: false
@@ -1426,7 +1458,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [openbsd-arm64, netbsd-arm64]
+        include:
+          - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
+          - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
@@ -1434,7 +1470,7 @@ jobs:
     with:
       platform: ${{ matrix.platform }}
       vm_arch: aarch64
-      configure_flags: --openssl-no-asm
+      configure_flags: ${{ matrix.configure_flags }}
       previous: '4'
       stage: '5'
       last: false
@@ -1448,7 +1484,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [openbsd-arm64, netbsd-arm64]
+        include:
+          - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
+          - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
@@ -1456,7 +1496,7 @@ jobs:
     with:
       platform: ${{ matrix.platform }}
       vm_arch: aarch64
-      configure_flags: --openssl-no-asm
+      configure_flags: ${{ matrix.configure_flags }}
       previous: '5'
       stage: '6'
       last: false
@@ -1470,7 +1510,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [openbsd-arm64, netbsd-arm64]
+        include:
+          - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
+          - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
@@ -1478,7 +1522,7 @@ jobs:
     with:
       platform: ${{ matrix.platform }}
       vm_arch: aarch64
-      configure_flags: --openssl-no-asm
+      configure_flags: ${{ matrix.configure_flags }}
       previous: '6'
       stage: '7'
       last: false
@@ -1492,7 +1536,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [openbsd-arm64, netbsd-arm64]
+        include:
+          - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
+          - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
@@ -1500,7 +1548,7 @@ jobs:
     with:
       platform: ${{ matrix.platform }}
       vm_arch: aarch64
-      configure_flags: --openssl-no-asm
+      configure_flags: ${{ matrix.configure_flags }}
       previous: '7'
       stage: '8'
       last: false
@@ -1514,7 +1562,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [openbsd-arm64, netbsd-arm64]
+        include:
+          - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
+          - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
@@ -1522,7 +1574,7 @@ jobs:
     with:
       platform: ${{ matrix.platform }}
       vm_arch: aarch64
-      configure_flags: --openssl-no-asm
+      configure_flags: ${{ matrix.configure_flags }}
       previous: '8'
       stage: '9'
       last: false
@@ -1536,7 +1588,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [openbsd-arm64, netbsd-arm64]
+        include:
+          - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
+          - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
@@ -1544,7 +1600,7 @@ jobs:
     with:
       platform: ${{ matrix.platform }}
       vm_arch: aarch64
-      configure_flags: --openssl-no-asm
+      configure_flags: ${{ matrix.configure_flags }}
       previous: '9'
       stage: '10'
       last: false
@@ -1558,7 +1614,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [openbsd-arm64, netbsd-arm64]
+        include:
+          - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
+          - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
@@ -1566,7 +1626,7 @@ jobs:
     with:
       platform: ${{ matrix.platform }}
       vm_arch: aarch64
-      configure_flags: --openssl-no-asm
+      configure_flags: ${{ matrix.configure_flags }}
       previous: '10'
       stage: '11'
       last: false
@@ -1580,7 +1640,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [openbsd-arm64, netbsd-arm64]
+        include:
+          - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
+          - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
@@ -1588,7 +1652,7 @@ jobs:
     with:
       platform: ${{ matrix.platform }}
       vm_arch: aarch64
-      configure_flags: --openssl-no-asm
+      configure_flags: ${{ matrix.configure_flags }}
       previous: '11'
       stage: '12'
       last: false
@@ -1602,7 +1666,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [openbsd-arm64, netbsd-arm64]
+        include:
+          - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
+          - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
@@ -1610,7 +1678,7 @@ jobs:
     with:
       platform: ${{ matrix.platform }}
       vm_arch: aarch64
-      configure_flags: --openssl-no-asm
+      configure_flags: ${{ matrix.configure_flags }}
       previous: '12'
       stage: '13'
       last: false
@@ -1624,7 +1692,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [openbsd-arm64, netbsd-arm64]
+        include:
+          - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
+          - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
@@ -1632,7 +1704,7 @@ jobs:
     with:
       platform: ${{ matrix.platform }}
       vm_arch: aarch64
-      configure_flags: --openssl-no-asm
+      configure_flags: ${{ matrix.configure_flags }}
       previous: '13'
       stage: '14'
       last: true
@@ -1719,11 +1791,11 @@ jobs:
             | while read -r p; do if grep -qxF "node-${p}.sha256sum" assets.txt; then echo "$p"; fi; done \
             | sort -u)"
           plats=""
-          for a in x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 android-arm64 android-armv7 android-x64 android-x86; do
+          for a in x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 netbsd-i386 netbsd-armv7 netbsd-armv6 android-arm64 android-armv7 android-x64 android-x86; do
             printf '%s\n' "$present" | grep -qx "$a" && plats="${plats:+$plats }$a"
           done
           for a in $present; do
-            printf ' %s ' "x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 android-arm64 android-armv7 android-x64 android-x86" | grep -q " $a " || plats="${plats:+$plats }$a"
+            printf ' %s ' "x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 netbsd-i386 netbsd-armv7 netbsd-armv6 android-arm64 android-armv7 android-x64 android-x86" | grep -q " $a " || plats="${plats:+$plats }$a"
           done
           if [ -z "$plats" ]; then
             echo "::error::The release carries no complete platform - every build job failed. Their logs say why."
@@ -1745,7 +1817,7 @@ jobs:
           # release-all-missing.yml exists to build exactly the platforms this
           # prints, once whatever caused the gap has cleared.
           missing=""
-          for a in x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 android-arm64 android-armv7 android-x64 android-x86; do
+          for a in x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 netbsd-i386 netbsd-armv7 netbsd-armv6 android-arm64 android-armv7 android-x64 android-x86; do
             printf '%s\n' "$present" | grep -qx "$a" || missing="${missing:+$missing }$a"
           done
           if [ -n "$missing" ]; then

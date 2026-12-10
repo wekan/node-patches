@@ -196,9 +196,9 @@ notes_list="$(grep -E '^ +for a in x64 ' "$ALL" | head -1 | sed 's/.*for a in //
   && ok "the release notes' platform order covers the matrix" \
   || fail "the release notes' platform list differs from the matrix: $(diff <(echo "$matrix") <(echo "$notes_list") | tr '\n' ' ')"
 
-[ "$(printf '%s\n' "$matrix" | wc -l | tr -d ' ')" = 26 ] \
-  && ok "the matrix contains all 26 release targets" \
-  || fail "expected 26 release targets, including netbsd-arm64"
+[ "$(printf '%s\n' "$matrix" | wc -l | tr -d ' ')" = 29 ] \
+  && ok "the matrix contains all 29 release targets" \
+  || fail "expected 29 release targets, including NetBSD i386, ARMv6 and ARMv7"
 # musl: built inside Alpine, smoke-tested there, for WeKan's Docker image.
 for p in x64-musl arm64-musl; do
   printf '%s\n' "$matrix" | grep -qx "$p" && ok "$p is in the build matrix" || fail "$p is missing from the build matrix"
@@ -236,8 +236,8 @@ RESUME="$ROOT/.github/workflows/openbsd-resume.yml"
 grep -q 'mount -u -o wxallowed "$fs"' "$OBSD" \
   && ok "OpenBSD builds on a wxallowed filesystem (mksnapshot runs JIT code)" \
   || fail "OpenBSD build does not mount its workspace wxallowed"
-[ "$(grep -c 'run: sh _patches/releases/build-openbsd.sh ' "$ALL" "$RESUME" | awk -F: '{s+=$2} END {print s}')" = 4 ] \
-  && ok "the initial and resume jobs use the same build script for both BSDs" \
+[ "$(grep -c 'run: sh _patches/releases/build-openbsd.sh ' "$ALL" "$RESUME" | awk -F: '{s+=$2} END {print s}')" = 2 ] \
+  && ok "the initial and resume OpenBSD jobs use the same build script" \
   || fail "a BSD build step does not run releases/build-openbsd.sh"
 # Staged openbsd-arm64 (an emulated VM cannot finish within a job): a deadline
 # that stops gmake and marks the tree, a save that keeps timestamps, a resume
@@ -321,7 +321,9 @@ for n in range(2, LAST + 1):
     j = jobs[f'openbsd_arm64_stage_{n}']
     assert j['uses'] == './.github/workflows/openbsd-resume.yml'
     assert prev in j['needs'] and '!cancelled()' in j['if'] and 'always()' not in j['if']  # runs after a failed stage, stops on cancel
-    assert j['strategy']['matrix']['platform'] == ['openbsd-arm64', 'netbsd-arm64']
+    rows = j['strategy']['matrix']['include']
+    assert [row['platform'] for row in rows] == ['openbsd-arm64', 'netbsd-arm64', 'netbsd-armv7', 'netbsd-armv6']
+    assert j['with']['configure_flags'] == '${{ matrix.configure_flags }}'
     assert j['strategy']['fail-fast'] is False
     w = j['with']
     assert w['platform'] == '${{ matrix.platform }}'
