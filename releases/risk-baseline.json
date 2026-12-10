@@ -162,6 +162,9 @@
     }
   },
   "allowUrlPatternsByFile": {
+    "releases/stop-builds.sh": [
+      "https://github\\.com/\\$repo/actions/runs/\\$id"
+    ],
     "releases/build-netbsd.sh": [
       "https://archive\\.netbsd\\.org/pub/NetBSD-archive/NetBSD-10\\.1/\\$sets_arch/binary/sets",
       "https://cdn\\.NetBSD\\.org/pub/pkgsrc/packages/NetBSD/\\$packages_arch/10\\.1/All"

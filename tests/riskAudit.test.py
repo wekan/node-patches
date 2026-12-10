@@ -63,6 +63,23 @@ class RiskAudit(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'releases/build-netbsd.sh: new URL origin'):
             r.inspect(self.root, policy)
 
+    def test_cancellation_run_link_is_allowed_only_in_stop_builds(self):
+        policy = json.loads((ROOT/'releases/risk-baseline.json').read_text())
+        script = self.root/'releases/stop-builds.sh'
+        script.parent.mkdir()
+        original = (ROOT/'releases/stop-builds.sh').read_text()
+        self.file.write_text('')
+        script.write_text(original)
+        r.inspect(self.root, policy)
+
+        self.file.write_text(original)
+        with self.assertRaisesRegex(ValueError, 'main.js: new URL origin'):
+            r.inspect(self.root, policy)
+        self.file.write_text('')
+        script.write_text(original.replace('/actions/runs/', '/issues/'))
+        with self.assertRaisesRegex(ValueError, 'releases/stop-builds.sh: new URL origin'):
+            r.inspect(self.root, policy)
+
     def test_upstream_sqlite_reference_is_allowed_only_in_its_source_file(self):
         policy = json.loads((ROOT/'releases/upstream-risk-baseline.json').read_text())
         self.file.write_text('')
