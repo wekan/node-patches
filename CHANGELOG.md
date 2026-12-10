@@ -74,6 +74,17 @@ build gets the time a 4-CPU Intel runner needs to finish, and **Cancel
 workflow** stops the staged build. A **finished** staged build is now published
 instead of being saved as unfinished again.
 
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/node-patches/commit/fd9d5e8be0adc89a4769ed30209dceb4769524ce">Fix the release preflight for NetBSD downloads</a>. Thanks to xet7.</summary>
+
+Release All and Release All Missing share a source audit. The audit now
+allows the exact NetBSD archive and pkgsrc download paths in the NetBSD
+build script. Other files and paths remain subject to the URL audit.
+
+</details>
+
 This release adds the following new features:
 
 <details>
