@@ -65,7 +65,7 @@ handled (their commits carry the short description and link).
 
 # Upcoming node-patches release
 
-**In short:** The release workflow adds **NetBSD ARM64** with resumable builds.
+**In short:** The release workflow adds **NetBSD ARM64, i386, ARMv6 and ARMv7** with resumable builds.
 **musl** builds for x64 and arm64 join the release, for WeKan's
 Docker image. The staged **openbsd-arm64** build resumes each stage where the
 last one stopped instead of compiling the same objects again, both **OpenBSD**
@@ -75,6 +75,16 @@ workflow** stops the staged build. A **finished** staged build is now published
 instead of being saved as unfinished again.
 
 This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/node-patches/commit/611632896c1cf9b2d21ff970d28897d7d95b4cd9">Add Node.js builds for NetBSD i386, ARMv6 and ARMv7</a>. Thanks to xet7.</summary>
+
+Build in matching NetBSD 10.1 32-bit userlands with pkgsrc GCC 14,
+Python, GNU make, Bash, OpenSSL and libatomic. The build reuses the
+resumable BSD workflow and checks the target ABI before publishing a
+binary and SHA-256 file.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/node-patches/commit/80653f4">node-x64-musl and node-arm64-musl, built in Alpine, for WeKan's Docker image</a>. Thanks to xet7.</summary>
