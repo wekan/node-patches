@@ -149,11 +149,10 @@ on:
 permissions:
   contents: write
 
-# Two runs against one release would race on the same assets. A second run waits
-# for the first rather than clobbering it half way through.
+# Replace older builds of the same version to avoid racing on release assets.
 concurrency:
   group: node-32bit-${{ inputs.version || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   # The release has to EXIST before the first build finishes, because each build
