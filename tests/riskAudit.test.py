@@ -46,6 +46,23 @@ class RiskAudit(unittest.TestCase):
         self.file.write_text('fetch("https://new-telemetry.invalid/report")')
         with self.assertRaisesRegex(ValueError, 'new URL'): r.inspect(self.root, policy)
 
+    def test_netbsd_build_downloads_are_allowed_only_at_reviewed_paths(self):
+        policy = json.loads((ROOT/'releases/risk-baseline.json').read_text())
+        script = self.root/'releases/build-netbsd.sh'
+        script.parent.mkdir()
+        original = (ROOT/'releases/build-netbsd.sh').read_text()
+        script.write_text(original)
+        self.file.write_text('')
+        r.inspect(self.root, policy)
+
+        self.file.write_text(original)
+        with self.assertRaisesRegex(ValueError, 'main.js: new URL origin'):
+            r.inspect(self.root, policy)
+        self.file.write_text('')
+        script.write_text(original.replace('/10.1/All', '/10.1/Other'))
+        with self.assertRaisesRegex(ValueError, 'releases/build-netbsd.sh: new URL origin'):
+            r.inspect(self.root, policy)
+
     def test_upstream_sqlite_reference_is_allowed_only_in_its_source_file(self):
         policy = json.loads((ROOT/'releases/upstream-risk-baseline.json').read_text())
         self.file.write_text('')

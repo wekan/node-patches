@@ -162,6 +162,10 @@
     }
   },
   "allowUrlPatternsByFile": {
+    "releases/build-netbsd.sh": [
+      "https://archive\\.netbsd\\.org/pub/NetBSD-archive/NetBSD-10\\.1/\\$sets_arch/binary/sets",
+      "https://cdn\\.NetBSD\\.org/pub/pkgsrc/packages/NetBSD/\\$packages_arch/10\\.1/All"
+    ],
     ".github/workflows/release-all.yml": [
       "https://dl\\.google\\.com/android/repository/\\$ndk_zip"
     ]
