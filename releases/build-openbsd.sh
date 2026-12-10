@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build Node.js natively inside the OpenBSD VM (vmactions/openbsd-vm), from
+# Build Node.js natively inside the OpenBSD or NetBSD VM, from
 # the patched upstream tree in the current directory.
 #
 #   sh _patches/releases/build-openbsd.sh <platform> [configure flags...]
@@ -22,21 +22,38 @@ set -eu
 platform="$1"
 shift
 
-# V8's build runs code it has just written (mksnapshot), which OpenBSD allows
-# only from a filesystem mounted wxallowed - the OpenBSD port builds under
-# /usr/ports for that reason. Here the workspace's own filesystem is given it.
-fs="$(df -P . | awk 'NR==2 {print $6}')"
-mount -u -o wxallowed "$fs" || true
-# Compiling V8 needs more than the default data size limit.
-ulimit -d "$(ulimit -H -d)" || true
-# OpenBSD's base Clang, as the port uses (COMPILER = base-clang).
-export CC=cc CXX=c++
+case "$platform" in
+  netbsd-*)
+    # NetBSD 10's base compiler predates Node 26's C++20 requirements.
+    export CC=/usr/pkg/gcc14/bin/gcc CXX=/usr/pkg/gcc14/bin/g++
+    export LDFLAGS="-static-libstdc++ -static-libgcc"
+    export GYP_DEFINES=OS=netbsd
+    ;;
+  openbsd-*)
+    # V8 runs generated code from mksnapshot and needs a wxallowed filesystem.
+    fs="$(df -P . | awk 'NR==2 {print $6}')"
+    mount -u -o wxallowed "$fs" || true
+    ulimit -d "$(ulimit -H -d)" || true
+    export CC=cc CXX=c++
+    ;;
+  *) echo "Unsupported BSD target: $platform" >&2; exit 2 ;;
+esac
 
 rm -f .stage-partial
 if [ -f out/Makefile ]; then
   echo "Resuming a staged build: out/ is here, configure is skipped."
 else
   ./configure "$@"
+  case "$platform" in
+    netbsd-*)
+      # PaX MPROTECT also applies to the host snapshot tools.
+      for mk in out/tools/v8_gypfiles/mksnapshot.target.mk out/node_mksnapshot.target.mk; do
+        [ -f "$mk" ] || continue
+        awk '{ print } /call do_cmd,link\)/ { print "\t/usr/sbin/paxctl +m $@" }' "$mk" > "$mk.pax"
+        mv "$mk.pax" "$mk"
+      done
+      ;;
+  esac
 fi
 
 # Keep gyp's action stamps between make runs. An action with several outputs
@@ -83,6 +100,9 @@ if [ -n "${STAGE_DEADLINE:-}" ]; then
       pkill -KILL -x gmake 2>/dev/null || true
       pkill -KILL -x c++ 2>/dev/null || true
       pkill -KILL -x cc 2>/dev/null || true
+      case "$platform" in
+        netbsd-*) pkill -KILL -x cc1plus 2>/dev/null || true; pkill -KILL -x cc1 2>/dev/null || true ;;
+      esac
       wait "$make_pid" 2>/dev/null || true
       exit 0
     fi
@@ -95,4 +115,7 @@ else
 fi
 
 strip out/Release/node
+case "$platform" in
+  netbsd-*) /usr/sbin/paxctl +m out/Release/node ;;
+esac
 ./out/Release/node _patches/tests/runtime-smoke.cjs "$platform"

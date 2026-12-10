@@ -196,9 +196,9 @@ notes_list="$(grep -E '^ +for a in x64 ' "$ALL" | head -1 | sed 's/.*for a in //
   && ok "the release notes' platform order covers the matrix" \
   || fail "the release notes' platform list differs from the matrix: $(diff <(echo "$matrix") <(echo "$notes_list") | tr '\n' ' ')"
 
-[ "$(printf '%s\n' "$matrix" | wc -l | tr -d ' ')" = 25 ] \
-  && ok "the matrix contains all 25 release targets" \
-  || fail "expected 25 release targets (20 + openbsd-x64, openbsd-arm64, netbsd-x64, x64-musl, arm64-musl)"
+[ "$(printf '%s\n' "$matrix" | wc -l | tr -d ' ')" = 26 ] \
+  && ok "the matrix contains all 26 release targets" \
+  || fail "expected 26 release targets, including netbsd-arm64"
 # musl: built inside Alpine, smoke-tested there, for WeKan's Docker image.
 for p in x64-musl arm64-musl; do
   printf '%s\n' "$matrix" | grep -qx "$p" && ok "$p is in the build matrix" || fail "$p is missing from the build matrix"
@@ -236,9 +236,9 @@ RESUME="$ROOT/.github/workflows/openbsd-resume.yml"
 grep -q 'mount -u -o wxallowed "$fs"' "$OBSD" \
   && ok "OpenBSD builds on a wxallowed filesystem (mksnapshot runs JIT code)" \
   || fail "OpenBSD build does not mount its workspace wxallowed"
-[ "$(grep -c 'run: sh _patches/releases/build-openbsd.sh ' "$ALL" "$RESUME" | awk -F: '{s+=$2} END {print s}')" = 2 ] \
-  && ok "the build job and the resume jobs build OpenBSD with the same script" \
-  || fail "an OpenBSD build step does not run releases/build-openbsd.sh"
+[ "$(grep -c 'run: sh _patches/releases/build-openbsd.sh ' "$ALL" "$RESUME" | awk -F: '{s+=$2} END {print s}')" = 4 ] \
+  && ok "the initial and resume jobs use the same build script for both BSDs" \
+  || fail "a BSD build step does not run releases/build-openbsd.sh"
 # Staged openbsd-arm64 (an emulated VM cannot finish within a job): a deadline
 # that stops gmake and marks the tree, a save that keeps timestamps, a resume
 # that restores with them and skips configure, and a chain the release waits on.
@@ -304,6 +304,12 @@ wf = yaml.safe_load(open(sys.argv[1]))
 jobs = wf['jobs']
 arm = [e for e in jobs['build']['strategy']['matrix']['include'] if e.get('platform') == 'openbsd-arm64'][0]
 assert arm.get('staged') is True
+netbsd_arm = next(e for e in jobs['build']['strategy']['matrix']['include'] if e.get('platform') == 'netbsd-arm64')
+assert netbsd_arm['staged'] and netbsd_arm['vm_arch'] == 'aarch64'
+assert netbsd_arm['configure_flags'] == '--openssl-no-asm'
+netbsd = next(s for s in jobs['build']['steps'] if s.get('name') == 'Build natively in NetBSD')
+assert netbsd['with']['arch'] == '${{ matrix.vm_arch }}'
+assert netbsd['with']['envs'] == 'STAGE_DEADLINE'
 # v26.12.0: five resumes were not enough - stage 6, the last, was still
 # compiling V8 when GitHub cancelled it, and nothing was saved. v26.12.1:
 # twelve were not either - every stage compiled the same 78 objects again
@@ -315,7 +321,10 @@ for n in range(2, LAST + 1):
     j = jobs[f'openbsd_arm64_stage_{n}']
     assert j['uses'] == './.github/workflows/openbsd-resume.yml'
     assert prev in j['needs'] and '!cancelled()' in j['if'] and 'always()' not in j['if']  # runs after a failed stage, stops on cancel
+    assert j['strategy']['matrix']['platform'] == ['openbsd-arm64', 'netbsd-arm64']
+    assert j['strategy']['fail-fast'] is False
     w = j['with']
+    assert w['platform'] == '${{ matrix.platform }}'
     assert (w['previous'], w['stage'], w['last']) == (str(n - 1), str(n), n == LAST), w
     prev = f'openbsd_arm64_stage_{n}'
 assert all(f'openbsd_arm64_stage_{n}' in jobs['publish']['needs'] for n in range(2, LAST + 1))
@@ -346,7 +355,7 @@ assert upload < steps.index(ran_out), 'saved before it fails'
 missing = yaml.safe_load(open(os.path.join(root, 'workflows/release-all-missing.yml')))
 assert missing['jobs']['build']['permissions'].get('actions') == 'read'
 PY
-grep -q '/usr/sbin/paxctl +m out/Release/node' "$ALL" && grep -q 'print "\\t/usr/sbin/paxctl +m \$@"' "$ALL" \
+grep -q '/usr/sbin/paxctl +m out/Release/node' "$OBSD" && grep -q 'print "\\t/usr/sbin/paxctl +m \$@"' "$OBSD" \
   && ok "NetBSD marks mksnapshot, node_mksnapshot and node paxctl +m" \
   || fail "NetBSD build does not paxctl +m its snapshot tools and node"
 # Node 26 needs clang 19 and a libc++ with std::atomic_ref: OpenBSD's base
@@ -366,6 +375,7 @@ grep -q 'defined(__OpenBSD__) || defined(__NetBSD__)) && defined(__x86_64__)' "$
 [ "$(bash "$ROOT/releases/dist-dirs-for.sh" openbsd-arm64 | tr '\n' ' ')" = "all openbsd bsd-arm64 " ] \
   && [ "$(bash "$ROOT/releases/dist-dirs-for.sh" openbsd-x64 | tr '\n' ' ')" = "all openbsd " ] \
   && [ "$(bash "$ROOT/releases/dist-dirs-for.sh" netbsd-x64 | tr '\n' ' ')" = "all netbsd " ] \
+  && [ "$(bash "$ROOT/releases/dist-dirs-for.sh" netbsd-arm64 | tr '\n' ' ')" = "all netbsd bsd-arm64 " ] \
   && ok "the apply-map gives OpenBSD and NetBSD their patch sets" \
   || fail "dist-dirs-for.sh does not map openbsd/netbsd to their sections"
 # OpenBSD arm64's OpenSSL: no assembly, and the no-asm sources and headers of

@@ -82,7 +82,7 @@ Windows x64 runner. FreeBSD x64 builds natively with clang and gmake in a
 FreeBSD 14 VM; the VM action is pinned to an immutable commit and copies the
 result back into the shared checksum/publish path.
 
-OpenBSD (`openbsd-x64`, `openbsd-arm64`) and NetBSD (`netbsd-x64`) build the
+OpenBSD (`openbsd-x64`, `openbsd-arm64`) and NetBSD (`netbsd-x64`, `netbsd-arm64`) build the
 same way, natively in a VM of each with commit-pinned actions. Node.js releases
 neither, so the patch sets their own packagers keep are carried, adapted to
 Node 26:
@@ -93,7 +93,8 @@ Node 26:
 - **NetBSD:** pkgsrc's `lang/nodejs` patches, which are already at 26.11.1, in
   `dist/netbsd`. The build uses GCC 14 from pkgsrc with libstdc++ linked in,
   sets `GYP_DEFINES=OS=netbsd`, and runs `paxctl +m` on `mksnapshot`,
-  `node_mksnapshot` and `node`.
+  `node_mksnapshot` and `node`. ARM64 also uses the BSD ARM64 OpenSSL patch
+  and resumes from checkpoints between VM jobs.
 
 Each binary then runs `tests/runtime-smoke.cjs` inside its own VM, which checks
 that it reports that BSD and CPU. Node 24 also supports AIX

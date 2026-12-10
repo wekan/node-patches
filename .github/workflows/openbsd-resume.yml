@@ -1,16 +1,13 @@
-# Resume a staged OpenBSD build (release-all.yml's openbsd_arm64_stage_* jobs).
+# Resume a staged OpenBSD or NetBSD ARM64 build.
 #
-# openbsd-arm64 builds in an emulated aarch64 VM and takes several times the
-# six hours a GitHub job may run. The build job builds until its deadline and
-# saves the workspace as <platform>-stage-1 (releases/save-build-stage.sh);
-# each stage here restores the previous one with its timestamps, so make
-# builds only what is still missing (releases/build-openbsd.sh skips
-# configure), and either saves the next stage or - when the build finishes -
-# names, checks and attaches the binary exactly as the build job does.
+# The ARM64 guests run under emulation. The initial job builds until its
+# deadline and saves <platform>-stage-1. Each stage restores the previous
+# workspace with its timestamps, then continues compiling. A stage that
+# finishes also runs the target runtime smoke test before publishing.
 #
 # A stage with nothing to resume (the build already finished, or this run
 # did not build the platform) finds no artifact and stops in seconds.
-name: resume a staged OpenBSD build
+name: resume a staged BSD build
 
 on:
   workflow_call:
@@ -109,7 +106,7 @@ jobs:
         run: echo "STAGE_DEADLINE=$(( JOB_START + 295 * 60 ))" >> "$GITHUB_ENV"
 
       - name: Build natively in OpenBSD
-        if: ${{ env.RESUMING == 'true' }}
+        if: ${{ env.RESUMING == 'true' && inputs.platform == 'openbsd-arm64' }}
         uses: vmactions/openbsd-vm@f1ca8bc8ecc5b6ef7218e5b914836e067e1546d3 # v1.4.9
         with:
           release: '7.8'
@@ -118,6 +115,20 @@ jobs:
           sync-time: true
           envs: 'STAGE_DEADLINE'
           prepare: pkg_add python%3 gmake bash
+          run: sh _patches/releases/build-openbsd.sh ${{ inputs.platform }} ${{ inputs.configure_flags }}
+
+      - name: Build natively in NetBSD
+        if: ${{ env.RESUMING == 'true' && inputs.platform == 'netbsd-arm64' }}
+        uses: vmactions/netbsd-vm@c8a0d7ddb84619a7a8cc4e652efa7950b3fd9f92
+        with:
+          release: '10.1'
+          arch: ${{ inputs.vm_arch }}
+          mem: 12288
+          sync-time: true
+          envs: 'STAGE_DEADLINE'
+          prepare: |
+            /usr/sbin/pkg_add pkgin
+            pkgin -y install gcc14 python313 gmake bash
           run: sh _patches/releases/build-openbsd.sh ${{ inputs.platform }} ${{ inputs.configure_flags }}
 
       - name: Save the partial build for the next stage
@@ -137,7 +148,7 @@ jobs:
         if: ${{ inputs.last && env.STAGED_PARTIAL == 'true' }}
         shell: bash
         run: |
-          echo "::error::${{ inputs.platform }} is still not built after stage ${{ inputs.stage }}, the last one. Its workspace is saved as ${{ inputs.platform }}-stage-${{ inputs.stage }}; add stages to release-all.yml's openbsd_arm64_stage_* chain."
+          echo "::error::${{ inputs.platform }} is still not built after stage ${{ inputs.stage }}, the last one. Its workspace is saved as ${{ inputs.platform }}-stage-${{ inputs.stage }}; add stages to the BSD ARM64 chain in release-all.yml."
           exit 1
 
       # The build finished: the same naming, checks and attachment as

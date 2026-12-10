@@ -12,7 +12,7 @@
 #   win32  win32                 (Windows 32-bit only)
 #   android android-arm64, -armv7, -x64, -x86 (Android/Termux, NDK)
 #   openbsd openbsd-x64, openbsd-arm64 (OpenBSD ports' patches)
-#   netbsd  netbsd-x64            (pkgsrc's patches)
+#   netbsd  netbsd-x64, netbsd-arm64 (pkgsrc's patches)
 #
 # s390x takes the common set only: it builds like a native s390x build (its
 # real mksnapshot runs under qemu-user, see release-all.yml's cross-qemu mode),
@@ -51,6 +51,7 @@ case "${1:?usage: dist-dirs-for.sh <platform>}" in
   # configuration, and is built --openssl-no-asm from linux-aarch64's.
   openbsd-arm64)     echo openbsd; echo bsd-arm64 ;;
   netbsd-x64)        echo netbsd ;;
+  netbsd-arm64)      echo netbsd; echo bsd-arm64 ;;
   # x64, arm64, x64-musl, arm64-musl, ppc64le, loong64, s390x, win64,
   # win-arm64 and freebsd-x64 take the common set only.
 esac

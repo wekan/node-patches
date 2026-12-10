@@ -59,6 +59,7 @@ name: Release All
 #   node-openbsd-x64   OpenBSD x86-64        native in an OpenBSD VM, dist/openbsd
 #   node-openbsd-arm64 OpenBSD arm64         native in an OpenBSD VM, dist/openbsd
 #   node-netbsd-x64    NetBSD x86-64         native in a NetBSD VM, dist/netbsd
+#   node-netbsd-arm64  NetBSD arm64          staged in a NetBSD VM, dist/netbsd + dist/bsd-arm64
 #   node-android-arm64 Android arm64-v8a     NDK cross build, for Termux
 #   node-android-armv7 Android armeabi-v7a   NDK cross build, for Termux
 #   node-android-x64   Android x86_64        NDK cross build, for Termux
@@ -635,9 +636,17 @@ jobs:
             timeout_minutes: 355
           - platform: netbsd-x64
             mode: netbsd
+            vm_arch: x86_64
             runs_on: ubuntu-24.04
             configure_flags: ''
             timeout_minutes: 340
+          - platform: netbsd-arm64
+            mode: netbsd
+            vm_arch: aarch64
+            runs_on: ubuntu-24.04
+            configure_flags: --openssl-no-asm
+            staged: true
+            timeout_minutes: 355
           # Android, all four CPUs Android runs on, for Termux. Termux packages
           # Node.js itself, but behind upstream and linked to Termux's shared
           # OpenSSL/ICU/SQLite/c-ares/zlib/libffi, so it cannot be carried inside
@@ -1189,6 +1198,20 @@ jobs:
           # deadline are all in the script, shared with the resume jobs.
           run: sh _patches/releases/build-openbsd.sh ${{ matrix.platform }} ${{ matrix.configure_flags }}
 
+      - name: Build natively in NetBSD
+        if: ${{ env.BUILD_THIS == 'true' && matrix.mode == 'netbsd' }}
+        uses: vmactions/netbsd-vm@c8a0d7ddb84619a7a8cc4e652efa7950b3fd9f92
+        with:
+          release: '10.1'
+          arch: ${{ matrix.vm_arch }}
+          mem: 12288
+          sync-time: true
+          envs: 'STAGE_DEADLINE'
+          prepare: |
+            /usr/sbin/pkg_add pkgin
+            pkgin -y install gcc14 python313 gmake bash
+          run: sh _patches/releases/build-openbsd.sh ${{ matrix.platform }} ${{ matrix.configure_flags }}
+
       # The deadline came first: save the whole workspace - the patched tree
       # and out/, with their timestamps, so make resumes instead of starting
       # over - for openbsd_arm64_stage_2, and publish nothing from this job.
@@ -1204,40 +1227,6 @@ jobs:
           if-no-files-found: error
           retention-days: 2
           compression-level: 0
-
-      - name: Build natively in NetBSD
-        if: ${{ env.BUILD_THIS == 'true' && matrix.mode == 'netbsd' }}
-        uses: vmactions/netbsd-vm@c8a0d7ddb84619a7a8cc4e652efa7950b3fd9f92
-        with:
-          release: '10.1'
-          mem: 12288
-          prepare: |
-            /usr/sbin/pkg_add pkgin
-            pkgin -y install gcc14 python313 gmake bash
-          run: |
-            set -eu
-            # pkgsrc's lang/nodejs builds Node 26 with GCC 14 (GCC_REQD 14);
-            # NetBSD 10's own GCC is too old for its C++20. libstdc++ and
-            # libgcc are linked in, so the binary does not need gcc14 installed
-            # where it runs.
-            export CC=/usr/pkg/gcc14/bin/gcc CXX=/usr/pkg/gcc14/bin/g++
-            export LDFLAGS="-static-libstdc++ -static-libgcc"
-            # configure.py has no netbsd OS; gyp detects it, and pkgsrc says
-            # so explicitly the same way.
-            export GYP_DEFINES="OS=netbsd"
-            ./configure ${{ matrix.configure_flags }}
-            # PaX MPROTECT stops the snapshot tools from running the code they
-            # generate: paxctl +m each right after it is linked, as pkgsrc does.
-            # (awk, not sed: BSD sed puts no newline or tab for \n and \t.)
-            for mk in out/tools/v8_gypfiles/mksnapshot.target.mk out/node_mksnapshot.target.mk; do
-              [ -f "$mk" ] || continue
-              awk '{ print } /call do_cmd,link\)/ { print "\t/usr/sbin/paxctl +m $@" }' "$mk" > "$mk.pax"
-              mv "$mk.pax" "$mk"
-            done
-            gmake -j"$(sysctl -n hw.ncpuonline)"
-            strip out/Release/node
-            /usr/sbin/paxctl +m out/Release/node
-            ./out/Release/node _patches/tests/runtime-smoke.cjs ${{ matrix.platform }}
 
       - name: Name it for the release, and say what it is
         id: name_unix
@@ -1352,7 +1341,7 @@ jobs:
   #
   # There is no combined checksum file to rebuild: every platform carries its
   # own node-<platform>.sha256sum, written and attached by its own build.
-  # openbsd-arm64's staged build (see its matrix entry): up to eleven more jobs
+  # The BSD ARM64 builds (see the matrix): additional jobs
   # of about five hours each, one after the other, each resuming the last
   # one's saved workspace. A stage with nothing to resume stops in seconds.
   # Five were not enough: v26.12.0's stage 6 was still compiling V8 (about 85%
@@ -1365,14 +1354,19 @@ jobs:
   # later stage still started, so "Cancel workflow" did nothing. A failed
   # stage still lets the next one run, as before.
   openbsd_arm64_stage_2:
+    name: BSD ARM64 stage 2
     needs: [release, build]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [openbsd-arm64, netbsd-arm64]
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
       actions: read
     with:
-      platform: openbsd-arm64
+      platform: ${{ matrix.platform }}
       vm_arch: aarch64
       configure_flags: --openssl-no-asm
       previous: '1'
@@ -1382,14 +1376,19 @@ jobs:
       publish: ${{ inputs.publish }}
 
   openbsd_arm64_stage_3:
+    name: BSD ARM64 stage 3
     needs: [release, openbsd_arm64_stage_2]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [openbsd-arm64, netbsd-arm64]
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
       actions: read
     with:
-      platform: openbsd-arm64
+      platform: ${{ matrix.platform }}
       vm_arch: aarch64
       configure_flags: --openssl-no-asm
       previous: '2'
@@ -1399,14 +1398,19 @@ jobs:
       publish: ${{ inputs.publish }}
 
   openbsd_arm64_stage_4:
+    name: BSD ARM64 stage 4
     needs: [release, openbsd_arm64_stage_3]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [openbsd-arm64, netbsd-arm64]
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
       actions: read
     with:
-      platform: openbsd-arm64
+      platform: ${{ matrix.platform }}
       vm_arch: aarch64
       configure_flags: --openssl-no-asm
       previous: '3'
@@ -1416,14 +1420,19 @@ jobs:
       publish: ${{ inputs.publish }}
 
   openbsd_arm64_stage_5:
+    name: BSD ARM64 stage 5
     needs: [release, openbsd_arm64_stage_4]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [openbsd-arm64, netbsd-arm64]
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
       actions: read
     with:
-      platform: openbsd-arm64
+      platform: ${{ matrix.platform }}
       vm_arch: aarch64
       configure_flags: --openssl-no-asm
       previous: '4'
@@ -1433,14 +1442,19 @@ jobs:
       publish: ${{ inputs.publish }}
 
   openbsd_arm64_stage_6:
+    name: BSD ARM64 stage 6
     needs: [release, openbsd_arm64_stage_5]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [openbsd-arm64, netbsd-arm64]
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
       actions: read
     with:
-      platform: openbsd-arm64
+      platform: ${{ matrix.platform }}
       vm_arch: aarch64
       configure_flags: --openssl-no-asm
       previous: '5'
@@ -1450,14 +1464,19 @@ jobs:
       publish: ${{ inputs.publish }}
 
   openbsd_arm64_stage_7:
+    name: BSD ARM64 stage 7
     needs: [release, openbsd_arm64_stage_6]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [openbsd-arm64, netbsd-arm64]
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
       actions: read
     with:
-      platform: openbsd-arm64
+      platform: ${{ matrix.platform }}
       vm_arch: aarch64
       configure_flags: --openssl-no-asm
       previous: '6'
@@ -1467,14 +1486,19 @@ jobs:
       publish: ${{ inputs.publish }}
 
   openbsd_arm64_stage_8:
+    name: BSD ARM64 stage 8
     needs: [release, openbsd_arm64_stage_7]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [openbsd-arm64, netbsd-arm64]
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
       actions: read
     with:
-      platform: openbsd-arm64
+      platform: ${{ matrix.platform }}
       vm_arch: aarch64
       configure_flags: --openssl-no-asm
       previous: '7'
@@ -1484,14 +1508,19 @@ jobs:
       publish: ${{ inputs.publish }}
 
   openbsd_arm64_stage_9:
+    name: BSD ARM64 stage 9
     needs: [release, openbsd_arm64_stage_8]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [openbsd-arm64, netbsd-arm64]
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
       actions: read
     with:
-      platform: openbsd-arm64
+      platform: ${{ matrix.platform }}
       vm_arch: aarch64
       configure_flags: --openssl-no-asm
       previous: '8'
@@ -1501,14 +1530,19 @@ jobs:
       publish: ${{ inputs.publish }}
 
   openbsd_arm64_stage_10:
+    name: BSD ARM64 stage 10
     needs: [release, openbsd_arm64_stage_9]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [openbsd-arm64, netbsd-arm64]
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
       actions: read
     with:
-      platform: openbsd-arm64
+      platform: ${{ matrix.platform }}
       vm_arch: aarch64
       configure_flags: --openssl-no-asm
       previous: '9'
@@ -1518,14 +1552,19 @@ jobs:
       publish: ${{ inputs.publish }}
 
   openbsd_arm64_stage_11:
+    name: BSD ARM64 stage 11
     needs: [release, openbsd_arm64_stage_10]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [openbsd-arm64, netbsd-arm64]
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
       actions: read
     with:
-      platform: openbsd-arm64
+      platform: ${{ matrix.platform }}
       vm_arch: aarch64
       configure_flags: --openssl-no-asm
       previous: '10'
@@ -1535,14 +1574,19 @@ jobs:
       publish: ${{ inputs.publish }}
 
   openbsd_arm64_stage_12:
+    name: BSD ARM64 stage 12
     needs: [release, openbsd_arm64_stage_11]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [openbsd-arm64, netbsd-arm64]
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
       actions: read
     with:
-      platform: openbsd-arm64
+      platform: ${{ matrix.platform }}
       vm_arch: aarch64
       configure_flags: --openssl-no-asm
       previous: '11'
@@ -1552,14 +1596,19 @@ jobs:
       publish: ${{ inputs.publish }}
 
   openbsd_arm64_stage_13:
+    name: BSD ARM64 stage 13
     needs: [release, openbsd_arm64_stage_12]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [openbsd-arm64, netbsd-arm64]
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
       actions: read
     with:
-      platform: openbsd-arm64
+      platform: ${{ matrix.platform }}
       vm_arch: aarch64
       configure_flags: --openssl-no-asm
       previous: '12'
@@ -1569,14 +1618,19 @@ jobs:
       publish: ${{ inputs.publish }}
 
   openbsd_arm64_stage_14:
+    name: BSD ARM64 stage 14
     needs: [release, openbsd_arm64_stage_13]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [openbsd-arm64, netbsd-arm64]
     uses: ./.github/workflows/openbsd-resume.yml
     permissions:
       contents: write
       actions: read
     with:
-      platform: openbsd-arm64
+      platform: ${{ matrix.platform }}
       vm_arch: aarch64
       configure_flags: --openssl-no-asm
       previous: '13'
@@ -1665,11 +1719,11 @@ jobs:
             | while read -r p; do if grep -qxF "node-${p}.sha256sum" assets.txt; then echo "$p"; fi; done \
             | sort -u)"
           plats=""
-          for a in x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 android-arm64 android-armv7 android-x64 android-x86; do
+          for a in x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 android-arm64 android-armv7 android-x64 android-x86; do
             printf '%s\n' "$present" | grep -qx "$a" && plats="${plats:+$plats }$a"
           done
           for a in $present; do
-            printf ' %s ' "x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 android-arm64 android-armv7 android-x64 android-x86" | grep -q " $a " || plats="${plats:+$plats }$a"
+            printf ' %s ' "x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 android-arm64 android-armv7 android-x64 android-x86" | grep -q " $a " || plats="${plats:+$plats }$a"
           done
           if [ -z "$plats" ]; then
             echo "::error::The release carries no complete platform - every build job failed. Their logs say why."
@@ -1691,7 +1745,7 @@ jobs:
           # release-all-missing.yml exists to build exactly the platforms this
           # prints, once whatever caused the gap has cleared.
           missing=""
-          for a in x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 android-arm64 android-armv7 android-x64 android-x86; do
+          for a in x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 android-arm64 android-armv7 android-x64 android-x86; do
             printf '%s\n' "$present" | grep -qx "$a" || missing="${missing:+$missing }$a"
           done
           if [ -n "$missing" ]; then
