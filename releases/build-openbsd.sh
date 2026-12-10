@@ -30,8 +30,11 @@ case "$platform" in
     export GYP_DEFINES=OS=netbsd
     case "${NETBSD32_PORT:-}" in
       i386) export CXXFLAGS="-mstackrealign" ;;
-      earmv6hf) export CFLAGS="-march=armv6" CXXFLAGS="-march=armv6" ;;
-      earmv7hf) export CFLAGS="-march=armv7-a" CXXFLAGS="-march=armv7-a" ;;
+      earmv6hf) export CFLAGS="-march=armv6 -mfpu=vfp" CXXFLAGS="-march=armv6 -mfpu=vfp" ;;
+      earmv7hf) export CFLAGS="-march=armv7-a -mfpu=neon" CXXFLAGS="-march=armv7-a -mfpu=neon" ;;
+    esac
+    case "${NETBSD32_PORT:-}" in
+      earmv6hf|earmv7hf) export CFLAGS_host="$CFLAGS" CXXFLAGS_host="$CXXFLAGS" ;;
     esac
     ;;
   openbsd-*)
@@ -59,6 +62,21 @@ else
       done
       ;;
   esac
+fi
+
+# GCC can emit 64-bit atomic calls on 32-bit targets. Place the static
+# runtime after the objects and GYP libraries so the linker can resolve them
+# without introducing a pkgsrc dependency. This also covers node_js2c.
+if [ -n "${NETBSD32_PORT:-}" ]; then
+  NETBSD_ATOMIC_ARCHIVE="$("$CC" -print-file-name=libatomic.a)"
+  [ -f "$NETBSD_ATOMIC_ARCHIVE" ] || NETBSD_ATOMIC_ARCHIVE=/usr/pkg/lib/libatomic.a
+  [ -f "$NETBSD_ATOMIC_ARCHIVE" ] || { echo "Missing the static libatomic archive." >&2; exit 1; }
+  export NETBSD_ATOMIC_ARCHIVE
+  awk '/^cmd_link(_host)? =/ && !index($0, "$(NETBSD_ATOMIC_ARCHIVE)") {
+           $0 = $0 " \"$(NETBSD_ATOMIC_ARCHIVE)\""
+       }
+       { print }' out/Makefile > out/Makefile.atomic
+  mv out/Makefile.atomic out/Makefile
 fi
 
 # Keep gyp's action stamps between make runs. An action with several outputs
