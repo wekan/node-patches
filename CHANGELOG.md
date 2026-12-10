@@ -74,6 +74,16 @@ build gets the time a 4-CPU Intel runner needs to finish, and **Cancel
 workflow** stops the staged build. A **finished** staged build is now published
 instead of being saved as unfinished again.
 
+This release adds the following feature:
+
+<details>
+<summary><a href="https://github.com/wekan/node-patches/commit/ba932893ebdcfed930ab0fcab2bafabe50acc368">Replace duplicate release builds and stop active builds</a>. Thanks to xet7.</summary>
+
+Release runs replace older runs for the same release. The build menu
+can cancel active build workflows in this repository.
+
+</details>
+
 This release fixes the following bugs:
 
 <details>
