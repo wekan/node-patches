@@ -77,6 +77,14 @@ instead of being saved as unfinished again.
 This release adds the following feature:
 
 <details>
+<summary><a href="https://github.com/wekan/node-patches/commit/474f5a9c8077182a21dea832510581a88b3b57dc">Stop active builds before dispatching a release</a>. Thanks to xet7.</summary>
+
+Release All and Release All Missing wait for active builds to stop before
+dispatching the new run.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/node-patches/commit/ba932893ebdcfed930ab0fcab2bafabe50acc368">Replace duplicate release builds and stop active builds</a>. Thanks to xet7.</summary>
 
 Release runs replace older runs for the same release. The build menu
