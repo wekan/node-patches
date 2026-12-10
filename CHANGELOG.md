@@ -77,6 +77,15 @@ instead of being saved as unfinished again.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/node-patches/commit/44285504629782b8bfb54bed285228765bf9b154">Fix NetBSD ARM64 patching and 32-bit package TLS</a>. Thanks to xet7.</summary>
+
+The BSD ARM64 OpenSSL patch applies after the NetBSD x86 patch. The
+i386, ARMv6 and ARMv7 chroots populate the NetBSD certificate store
+before using pkg_add over HTTPS.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/node-patches/commit/fd9d5e8be0adc89a4769ed30209dceb4769524ce">Fix the release preflight for NetBSD downloads</a>. Thanks to xet7.</summary>
 
 Release All and Release All Missing share a source audit. The audit now
