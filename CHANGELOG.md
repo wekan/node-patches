@@ -87,6 +87,14 @@ can cancel active build workflows in this repository.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/node-patches/commit/499126e65f114b1b70bbe2e2c7a77a9868913c56">Pass the release audit with build cancellation enabled</a>. Thanks to xet7.</summary>
+
+The source audit allows the exact GitHub Actions run link printed by the
+stop-builds command.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/node-patches/commit/ce6e85ab454fca0e031f34113235ca0490242d7b">Fix 32-bit NetBSD compiler and linker flags</a>. Thanks to xet7.</summary>
 
 ARMv6 and ARMv7 set explicit FPU flags. The 32-bit NetBSD link commands
