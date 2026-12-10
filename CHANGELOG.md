@@ -65,7 +65,8 @@ handled (their commits carry the short description and link).
 
 # Upcoming node-patches release
 
-**In short:** **musl** builds for x64 and arm64 join the release, for WeKan's
+**In short:** The release workflow adds **NetBSD ARM64** with resumable builds.
+**musl** builds for x64 and arm64 join the release, for WeKan's
 Docker image. The staged **openbsd-arm64** build resumes each stage where the
 last one stopped instead of compiling the same objects again, both **OpenBSD**
 builds compile again after that change had stopped GNU make, the **mac-x64**
@@ -73,7 +74,7 @@ build gets the time a 4-CPU Intel runner needs to finish, and **Cancel
 workflow** stops the staged build. A **finished** staged build is now published
 instead of being saved as unfinished again.
 
-This release adds the following new feature:
+This release adds the following new features:
 
 <details>
 <summary><a href="https://github.com/wekan/node-patches/commit/80653f4">node-x64-musl and node-arm64-musl, built in Alpine, for WeKan's Docker image</a>. Thanks to xet7.</summary>
@@ -87,6 +88,17 @@ that a `-musl` binary is that CPU and runs on no glibc. They take the common
 patch set. `tests/workflow-logic.sh` checks they are in the matrix, the
 release notes and release-all-missing.yml, built and smoke-tested in Alpine,
 and never built on the glibc runner.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/node-patches/commit/491ecc75d85ce1a8e22f8666e8cbe241df645f26">Build Node.js for NetBSD ARM64 in resumable stages</a>. Thanks to xet7.</summary>
+
+The NetBSD 10.1 AArch64 guest builds with pkgsrc GCC 14 and the BSD ARM64
+OpenSSL configuration. The workflow resumes from saved object files when a
+stage reaches its deadline. A completed build checks the OS, CPU and runtime
+inside the guest before it uploads `node-netbsd-arm64` and its SHA-256 file.
+The release notes and missing-asset recovery include the new target.
 
 </details>
 
