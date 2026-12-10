@@ -42,7 +42,9 @@ for set in base comp etc; do
 done
 cp /etc/resolv.conf "$guest/etc/resolv.conf"
 chroot "$guest" /bin/sh -eu -c 'cd /dev && sh MAKEDEV std random'
-chroot "$guest" /usr/bin/true
+# The extracted userland never boots, so certctl_init has not populated
+# OpenSSL's hashed trust store for pkg_add.
+chroot "$guest" /usr/sbin/certctl rehash
 chroot "$guest" /usr/bin/env "PKG_PATH=https://cdn.NetBSD.org/pub/pkgsrc/packages/NetBSD/$packages_arch/10.1/All" \
   /usr/sbin/pkg_add gcc14 python313 gmake bash openssl libatomic
 mkdir -p "$guest/work" "$guest/opt/openssl-static"

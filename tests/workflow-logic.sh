@@ -366,6 +366,12 @@ obsd_rel="$(grep -A4 'uses: vmactions/openbsd-vm@' "$ALL" | sed -n "s/.*release:
 python3 -c 'import sys; v=tuple(map(int, sys.argv[1].split("."))); sys.exit(0 if v >= (7, 8) else 1)' "${obsd_rel:-0.0}" \
   && ok "OpenBSD builds on $obsd_rel, whose base clang Node 26 accepts" \
   || fail "OpenBSD release '$obsd_rel' is older than 7.8: its base clang cannot build V8"
+# The extracted 32-bit userland never runs the boot-time certctl service.
+awk '/^chroot "\$guest" \/usr\/sbin\/certctl rehash$/ { rehash = NR }
+     /\/usr\/sbin\/pkg_add gcc14/ { install = NR }
+     END { exit !(rehash && install > rehash) }' "$ROOT/releases/build-netbsd.sh" \
+  && ok "NetBSD 32-bit chroots initialize TLS trust before installing packages" \
+  || fail "NetBSD 32-bit package installation needs the chroot TLS trust store"
 # NetBSD's bundled OpenSSL must pick the BSD x86-64 configuration, not fall
 # through to a 32-bit one (x86_64-gcc.c then fails to assemble).
 grep -q 'defined(__OpenBSD__) || defined(__NetBSD__)) && defined(__x86_64__)' "$ROOT/dist/netbsd/netbsd-openssl-config.patch" \
@@ -382,7 +388,7 @@ grep -q 'defined(__OpenBSD__) || defined(__NetBSD__)) && defined(__x86_64__)' "$
   || fail "dist-dirs-for.sh does not map openbsd/netbsd to their sections"
 # OpenBSD arm64's OpenSSL: no assembly, and the no-asm sources and headers of
 # linux-aarch64 instead of the linux-x86_64 / linux-elf fall-through.
-grep -q 'OS in ("linux", "android", "openharmony", "freebsd", "openbsd", "netbsd")' "$ROOT/dist/bsd-arm64/bsd-arm64-openssl-config.patch" \
+grep -q 'OS in ("freebsd", "openbsd", "netbsd")' "$ROOT/dist/bsd-arm64/bsd-arm64-openssl-config.patch" \
   && [ "$(grep -c '^+#elif (defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)) && defined(__aarch64__)' "$ROOT/dist/bsd-arm64/bsd-arm64-openssl-config.patch")" = 31 ] \
   && grep -A4 'platform: openbsd-arm64' "$ROOT/.github/workflows/release-all.yml" | grep -q 'configure_flags: --openssl-no-asm' \
   && ok "OpenBSD arm64 builds OpenSSL without assembly, from linux-aarch64's C configuration" \
