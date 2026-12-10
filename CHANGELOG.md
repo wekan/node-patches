@@ -87,6 +87,14 @@ can cancel active build workflows in this repository.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/node-patches/commit/ce6e85ab454fca0e031f34113235ca0490242d7b">Fix 32-bit NetBSD compiler and linker flags</a>. Thanks to xet7.</summary>
+
+ARMv6 and ARMv7 set explicit FPU flags. The 32-bit NetBSD link commands
+put the static atomic runtime after the objects that reference it.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/node-patches/commit/44285504629782b8bfb54bed285228765bf9b154">Fix NetBSD ARM64 patching and 32-bit package TLS</a>. Thanks to xet7.</summary>
 
 The BSD ARM64 OpenSSL patch applies after the NetBSD x86 patch. The
