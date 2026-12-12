@@ -29,6 +29,16 @@ fail() { printf '  FAIL %s\n' "$1"; fails=$((fails+1)); }
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
+echo "NetBSD 32-bit V8 builds require lock-free 64-bit atomics:"
+bsd_build="$ROOT/releases/build-openbsd.sh"
+if grep -Fq 'i386) export CFLAGS="-march=i686" CXXFLAGS="-march=i686 -mstackrealign"' "$bsd_build" &&
+   grep -Fq 'earmv6hf) export CFLAGS="-mcpu=arm1176jzf-s -marm -mfpu=vfp" CXXFLAGS="-mcpu=arm1176jzf-s -marm -mfpu=vfp"' "$bsd_build" &&
+   grep -Fq 'i386|earmv6hf|earmv7hf) export CFLAGS_host="$CFLAGS" CXXFLAGS_host="$CXXFLAGS"' "$bsd_build"; then
+  ok "NetBSD uses the required CPU flags for both target and host objects"
+else
+  fail "NetBSD compiler flags must preserve lock-free V8 atomics"
+fi
+
 # ── 1. Moving the upstream tree into the workspace ────────────────────────────
 #
 # The build clones nodejs/node into nodesrc/ and then moves that tree up beside

@@ -28,13 +28,15 @@ case "$platform" in
     export CC=/usr/pkg/gcc14/bin/gcc CXX=/usr/pkg/gcc14/bin/g++
     export LDFLAGS="-static-libstdc++ -static-libgcc"
     export GYP_DEFINES=OS=netbsd
+    # V8 requires lock-free 64-bit atomics in its dispatch tables. Target
+    # CMPXCHG8B on x86 and LDREXD/STREXD on the Raspberry Pi ARM1176 CPU.
     case "${NETBSD32_PORT:-}" in
-      i386) export CXXFLAGS="-mstackrealign" ;;
-      earmv6hf) export CFLAGS="-march=armv6 -mfpu=vfp" CXXFLAGS="-march=armv6 -mfpu=vfp" ;;
+      i386) export CFLAGS="-march=i686" CXXFLAGS="-march=i686 -mstackrealign" ;;
+      earmv6hf) export CFLAGS="-mcpu=arm1176jzf-s -marm -mfpu=vfp" CXXFLAGS="-mcpu=arm1176jzf-s -marm -mfpu=vfp" ;;
       earmv7hf) export CFLAGS="-march=armv7-a -mfpu=neon" CXXFLAGS="-march=armv7-a -mfpu=neon" ;;
     esac
     case "${NETBSD32_PORT:-}" in
-      earmv6hf|earmv7hf) export CFLAGS_host="$CFLAGS" CXXFLAGS_host="$CXXFLAGS" ;;
+      i386|earmv6hf|earmv7hf) export CFLAGS_host="$CFLAGS" CXXFLAGS_host="$CXXFLAGS" ;;
     esac
     ;;
   openbsd-*)
