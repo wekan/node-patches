@@ -65,6 +65,10 @@ handled (their commits carry the short description and link).
 
 # Upcoming node-patches release
 
+- [Use CPU targets with lock-free V8 atomics on NetBSD ARMv6 and i386](https://github.com/wekan/node-patches/commit/1708f5f3edd91c8725e17e6aa58b8afc51dd118f). Thanks to xet7.
+  The ARMv6 build targets the Raspberry Pi ARM1176 CPU, and i386 targets i686.
+  Both pass the flags to the target and snapshot-tool builds.
+
 **In short:** The release workflow adds **NetBSD ARM64, i386, ARMv6 and ARMv7** with resumable builds.
 **musl** builds for x64 and arm64 join the release, for WeKan's
 Docker image. The staged **openbsd-arm64** build resumes each stage where the
