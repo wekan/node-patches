@@ -56,6 +56,7 @@ name: Release All
 #   node-mac-x64   macOS Intel               native
 #   node-mac-arm64 macOS Apple silicon       native
 #   node-freebsd-x64 FreeBSD x86-64          native in a FreeBSD VM
+#   node-freebsd-arm64 FreeBSD AArch64       native in an AArch64 FreeBSD VM
 #   node-openbsd-x64   OpenBSD x86-64        native in an OpenBSD VM, dist/openbsd
 #   node-openbsd-arm64 OpenBSD arm64         native in an OpenBSD VM, dist/openbsd
 #   node-netbsd-x64    NetBSD x86-64         native in a NetBSD VM, dist/netbsd
@@ -601,9 +602,16 @@ jobs:
           # remain shared with Linux and macOS.
           - platform: freebsd-x64
             mode: freebsd
+            vm_arch: x86_64
             runs_on: ubuntu-24.04
             configure_flags: ''
             timeout_minutes: 300
+          - platform: freebsd-arm64
+            mode: freebsd
+            vm_arch: aarch64
+            runs_on: ubuntu-24.04
+            configure_flags: --openssl-no-asm
+            timeout_minutes: 355
           # OpenBSD and NetBSD: Node.js does not release them, so the patch sets
           # the OS packagers keep are carried here, adapted to Node 26 -
           # dist/openbsd from OpenBSD ports' lang/node, dist/netbsd from
@@ -1170,6 +1178,7 @@ jobs:
         uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
         with:
           release: '14.3'
+          arch: ${{ matrix.vm_arch }}
           prepare: pkg install -y python3 gmake ninja pkgconf
           run: |
             set -eu
@@ -1191,6 +1200,7 @@ jobs:
               LC_ALL=C readelf -h out/Release/node | grep 'Type:'
               echo 'out/Release/node is not a PIE.' >&2; exit 1
             fi
+            sh _patches/tests/runtime-smoke.sh ./out/Release/node ${{ matrix.platform }}
 
       # A staged platform builds until a deadline that leaves the rest of the
       # job for copying the tree back out of the VM and saving it (60 minutes
@@ -1790,11 +1800,11 @@ jobs:
             | while read -r p; do if grep -qxF "node-${p}.sha256sum" assets.txt; then echo "$p"; fi; done \
             | sort -u)"
           plats=""
-          for a in x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 netbsd-i386 netbsd-armv7 netbsd-armv6 android-arm64 android-armv7 android-x64 android-x86; do
+          for a in x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 freebsd-arm64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 netbsd-i386 netbsd-armv7 netbsd-armv6 android-arm64 android-armv7 android-x64 android-x86; do
             printf '%s\n' "$present" | grep -qx "$a" && plats="${plats:+$plats }$a"
           done
           for a in $present; do
-            printf ' %s ' "x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 netbsd-i386 netbsd-armv7 netbsd-armv6 android-arm64 android-armv7 android-x64 android-x86" | grep -q " $a " || plats="${plats:+$plats }$a"
+            printf ' %s ' "x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 freebsd-arm64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 netbsd-i386 netbsd-armv7 netbsd-armv6 android-arm64 android-armv7 android-x64 android-x86" | grep -q " $a " || plats="${plats:+$plats }$a"
           done
           if [ -z "$plats" ]; then
             echo "::error::The release carries no complete platform - every build job failed. Their logs say why."
@@ -1816,7 +1826,7 @@ jobs:
           # release-all-missing.yml exists to build exactly the platforms this
           # prints, once whatever caused the gap has cleared.
           missing=""
-          for a in x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 netbsd-i386 netbsd-armv7 netbsd-armv6 android-arm64 android-armv7 android-x64 android-x86; do
+          for a in x64 arm64 x64-musl arm64-musl i386 armv6 armhf armv7 ppc64le s390x riscv64 loong64 win64 win-arm64 win32 mac-x64 mac-arm64 freebsd-x64 freebsd-arm64 openbsd-x64 openbsd-arm64 netbsd-x64 netbsd-arm64 netbsd-i386 netbsd-armv7 netbsd-armv6 android-arm64 android-armv7 android-x64 android-x86; do
             printf '%s\n' "$present" | grep -qx "$a" || missing="${missing:+$missing }$a"
           done
           if [ -n "$missing" ]; then

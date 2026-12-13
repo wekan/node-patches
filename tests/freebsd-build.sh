@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/bin" "$work/out/Release"
+mkdir -p "$work/bin" "$work/out/Release" "$work/_patches/tests"
 python3 - "$ROOT/.github/workflows/release-all.yml" "$work/build.sh" <<'PY'
 import re, sys, yaml
 workflow = yaml.safe_load(open(sys.argv[1]))
@@ -14,12 +14,14 @@ steps = workflow['jobs']['build']['steps']
 step = next(s for s in steps if s.get('name') == 'Build natively in FreeBSD')
 script = step['with']['run']
 assert '${{ matrix.configure_flags }}' in script
-open(sys.argv[2], 'w').write(script.replace('${{ matrix.configure_flags }}', ''))
+open(sys.argv[2], 'w').write(script.replace('${{ matrix.configure_flags }}', '--openssl-no-asm')
+    .replace('${{ matrix.platform }}', 'freebsd-arm64'))
 PY
 cat > "$work/configure" <<'SH'
 #!/bin/sh
 set -eu
 [ "$CC" = cc ] && [ "$CXX" = c++ ] || exit 42
+[ "$*" = --openssl-no-asm ]
 command -v "$CC"
 command -v "$CXX"
 "$CC" -E -P -x c /dev/null > /dev/null
@@ -31,8 +33,16 @@ set -eu
 [ "$*" = '-j2' ]
 # FreeBSD's cc links a non-PIE unless told otherwise; -no-pie first stands in
 # for that default, and the workflow's CXXFLAGS/LDFLAGS come after it.
-# shellcheck disable=SC2086
-"$CXX" -no-pie -std=c++20 ${CXXFLAGS:-} ${LDFLAGS:-} -x c++ -o out/Release/node - <<'CPP'
+if [ "$(uname -s)" = Darwin ]; then
+  # The host compiler produces Mach-O here. Check the requested ELF link flags
+  # independently while still compiling and executing the C++ fixture.
+  printf '%s\n' "${CFLAGS:-}|${CXXFLAGS:-}|${LDFLAGS:-}" > out/Release/link-flags
+  set --
+else
+  # shellcheck disable=SC2086
+  set -- -no-pie ${CXXFLAGS:-} ${LDFLAGS:-}
+fi
+"$CXX" "$@" -std=c++20 -x c++ -o out/Release/node - <<'CPP'
 #include <array>
 struct Buffer { const void* data; unsigned long len; };
 int main() {
@@ -47,6 +57,25 @@ cat > "$work/bin/sysctl" <<'SH'
 [ "$*" = '-n hw.ncpu' ] || exit 1
 printf '2\n'
 SH
+cat > "$work/_patches/tests/runtime-smoke.sh" <<'SH'
+#!/bin/sh
+set -eu
+[ "$2" = freebsd-arm64 ]
+"$1"
+SH
+if [ "$(uname -s)" = Darwin ]; then
+  cat > "$work/bin/readelf" <<'SH'
+#!/bin/sh
+set -eu
+[ "$1" = -h ] && [ -x "$2" ]
+case "$(cat out/Release/link-flags)" in
+  '-fPIE|-fPIE|-pie') printf 'Type: DYN (expected ELF link flags)\n' ;;
+  '||') printf 'Type: EXEC (default ELF link flags)\n' ;;
+  *) exit 1 ;;
+esac
+SH
+  chmod +x "$work/bin/readelf"
+fi
 chmod +x "$work/configure" "$work/bin/gmake" "$work/bin/sysctl"
 (
  cd "$work"

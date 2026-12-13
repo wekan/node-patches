@@ -49,6 +49,7 @@ case "${1:?usage: dist-dirs-for.sh <platform>}" in
   openbsd-x64)       echo openbsd ;;
   # arm64 also takes dist/bsd-arm64: Node's bundled OpenSSL has no BSD arm64
   # configuration, and is built --openssl-no-asm from linux-aarch64's.
+  freebsd-arm64)     echo bsd-arm64 ;;
   openbsd-arm64)     echo openbsd; echo bsd-arm64 ;;
   netbsd-x64)        echo netbsd ;;
   netbsd-arm64)      echo netbsd; echo bsd-arm64 ;;

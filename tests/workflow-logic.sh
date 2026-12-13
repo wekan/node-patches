@@ -206,9 +206,9 @@ notes_list="$(grep -E '^ +for a in x64 ' "$ALL" | head -1 | sed 's/.*for a in //
   && ok "the release notes' platform order covers the matrix" \
   || fail "the release notes' platform list differs from the matrix: $(diff <(echo "$matrix") <(echo "$notes_list") | tr '\n' ' ')"
 
-[ "$(printf '%s\n' "$matrix" | wc -l | tr -d ' ')" = 29 ] \
-  && ok "the matrix contains all 29 release targets" \
-  || fail "expected 29 release targets, including NetBSD i386, ARMv6 and ARMv7"
+[ "$(printf '%s\n' "$matrix" | wc -l | tr -d ' ')" = 30 ] \
+  && ok "the matrix contains all 30 release targets" \
+  || fail "expected 30 release targets, including NetBSD i386, ARMv6 and ARMv7"
 # musl: built inside Alpine, smoke-tested there, for WeKan's Docker image.
 for p in x64-musl arm64-musl; do
   printf '%s\n' "$matrix" | grep -qx "$p" && ok "$p is in the build matrix" || fail "$p is missing from the build matrix"
@@ -226,6 +226,12 @@ grep -A 5 -E '^ +- platform: win-arm64$' "$ALL" | grep -q 'vcbuild_arch: arm64' 
 grep -qE 'uses: vmactions/freebsd-vm@[0-9a-f]{40}( |$)' "$ALL" \
   && ok "FreeBSD uses an immutable pinned VM action" \
   || fail "FreeBSD VM action is absent or not commit-pinned"
+grep -A5 -- '- platform: freebsd-arm64' "$ALL" | grep -q 'vm_arch: aarch64' \
+  && grep -A5 -- '- platform: freebsd-arm64' "$ALL" | grep -q 'configure_flags: --openssl-no-asm' \
+  && grep -A28 'name: Build natively in FreeBSD' "$ALL" | grep -q 'runtime-smoke.sh' \
+  && [ "$(bash "$ROOT/releases/dist-dirs-for.sh" freebsd-arm64 | tr '\n' ' ')" = "all bsd-arm64 " ] \
+  && ok "FreeBSD ARM64 uses its VM, OpenSSL configuration and native runtime smoke test" \
+  || fail "FreeBSD ARM64 is missing VM, OpenSSL or runtime verification wiring"
 # OpenBSD and NetBSD (dist/openbsd, dist/netbsd): pinned VM actions, and the
 # two things each OS needs before V8 can run the code it generates.
 # Commit-pinned, and the resume stages use the same VM action as the build
