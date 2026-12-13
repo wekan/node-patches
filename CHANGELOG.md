@@ -37,7 +37,7 @@ in by the build from the tag it cloned.
   binaries — a rebuilt platform clobbers its own asset and leaves the rest alone.
 - The platforms: `i386`, `armv6`, `armhf`, `armv7`, `loong64`, `x64`,
   `arm64`, `x64-musl`, `arm64-musl`, `ppc64le`, `s390x`, `riscv64`, `win64`, `win-arm64`, `win32`,
-  `mac-x64`, `mac-arm64`, `freebsd-x64`, and for Android/Termux
+  `mac-x64`, `mac-arm64`, `freebsd-x64`, `freebsd-arm64`, and for Android/Termux
   `android-arm64`, `android-armv7`, `android-x64`, `android-x86`.
 
 </details>
@@ -64,6 +64,10 @@ handled (their commits carry the short description and link).
 </details>
 
 # Upcoming node-patches release
+
+- [Build Node.js for FreeBSD ARM64](https://github.com/wekan/node-patches/commit/447925fc1bd8ce3c40a12bbd88b5784ff4da300a). Thanks to xet7.
+  The release workflow compiles in an AArch64 FreeBSD VM using the BSD ARM64
+  OpenSSL configuration and runs the Node.js smoke test before artifact upload.
 
 - [Use CPU targets with lock-free V8 atomics on NetBSD ARMv6 and i386](https://github.com/wekan/node-patches/commit/1708f5f3edd91c8725e17e6aa58b8afc51dd118f). Thanks to xet7.
   The ARMv6 build targets the Raspberry Pi ARM1176 CPU, and i386 targets i686.
