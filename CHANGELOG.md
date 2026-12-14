@@ -63,7 +63,7 @@ handled (their commits carry the short description and link).
 
 </details>
 
-# Upcoming node-patches release
+# v26.15.0 2026-12-14 node-patches release
 
 - [Select the no-assembly OpenSSL CLI on BSD ARM64](https://github.com/wekan/node-patches/commit/963b0fe37de73f67355a69cd2b0ad4eb9d5da875). Thanks to xet7.
   The CLI uses the same AArch64 source configuration as the OpenSSL
