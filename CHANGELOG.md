@@ -65,6 +65,10 @@ handled (their commits carry the short description and link).
 
 # Upcoming node-patches release
 
+- [Read embedded single-executable resources on FreeBSD](https://github.com/wekan/node-patches/commit/97ad5514e4bfeb9d80592e4b159b72b4f759344d). Thanks to xet7.
+  Node.js v26.15.0 loaded a WeKan single-file application on FreeBSD 14.5
+  ARM64. The runtime smoke tests passed before embedding.
+
 - [Fix the zlib link on FreeBSD ARM64](https://github.com/wekan/node-patches/commit/c3576148f8aa431deae834dcf68843504341d155). Thanks to xet7.
   The shared BSD ARM64 patch detects CRC32 and PMULL with `elf_aux_info` on
   FreeBSD and OpenBSD. Node.js v26.15.0's bundled OpenSSL CLI linked and ran on
