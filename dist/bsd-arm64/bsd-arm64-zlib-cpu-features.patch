@@ -1,23 +1,18 @@
-diff --git a/deps/zlib/cpu_features.c b/deps/zlib/cpu_features.c
-index 6613a65..cad28b1 100644
 --- a/deps/zlib/cpu_features.c
 +++ b/deps/zlib/cpu_features.c
-@@ -8,6 +8,25 @@
+@@ -8,6 +8,22 @@
  #include "cpu_features.h"
  #include "zutil.h"
  
-+/* OpenBSD on arm64: zlib.gyp builds the NEON and ARMv8 CRC32 code there, whose
-+ * callers run cpu_check_features(), but defines no ARMV8_OS_* for OpenBSD, so
-+ * the function was never defined ("undefined symbol: cpu_check_features").
-+ * The features are read with elf_aux_info(AT_HWCAP) where the system has it,
-+ * and are otherwise left off - the portable code, never an unsupported
-+ * instruction. */
-+#if defined(__OpenBSD__) && defined(__aarch64__)
-+#define ARMV8_OS_OPENBSD
++/* FreeBSD and OpenBSD on arm64 build the CRC32 code with zlib's NEON
++ * targets. Detect CPU support before calling it, leaving the portable code
++ * enabled when the kernel does not expose the feature bits. */
++#if defined(__aarch64__) && (defined(__FreeBSD__) || defined(__OpenBSD__))
++#define ARMV8_OS_BSD
 +#if defined(__has_include)
 +#if __has_include(<sys/auxv.h>)
 +#include <sys/auxv.h>
-+#define ARMV8_OPENBSD_HAVE_AUXV
++#define ARMV8_BSD_HAVE_AUXV
 +#endif
 +#if __has_include(<machine/elf.h>)
 +#include <machine/elf.h>
@@ -28,37 +23,38 @@ index 6613a65..cad28b1 100644
  #include <stdint.h>
  #if defined(_MSC_VER)
  #include <intrin.h>
-@@ -39,7 +58,8 @@ int ZLIB_INTERNAL riscv_cpu_enable_vclmul = 0;
+@@ -39,7 +55,8 @@
  #ifndef CPU_NO_SIMD
  
  #if defined(ARMV8_OS_ANDROID) || defined(ARMV8_OS_LINUX) || \
 -    defined(ARMV8_OS_FUCHSIA) || defined(ARMV8_OS_IOS)
 +    defined(ARMV8_OS_FUCHSIA) || defined(ARMV8_OS_IOS) || \
-+    defined(ARMV8_OS_OPENBSD)
++    defined(ARMV8_OS_BSD)
  #include <pthread.h>
  #endif
  
-@@ -69,6 +89,7 @@ static void _cpu_check_features(void);
+@@ -69,6 +86,7 @@
  #if defined(ARMV8_OS_ANDROID) || defined(ARMV8_OS_LINUX) || \
      defined(ARMV8_OS_MACOS) || defined(ARMV8_OS_FUCHSIA) || \
      defined(X86_NOT_WINDOWS) || defined(ARMV8_OS_IOS) || \
-+    defined(ARMV8_OS_OPENBSD) || \
++    defined(ARMV8_OS_BSD) || \
      defined(RISCV_RVV)
  #if !defined(ARMV8_OS_MACOS)
  // _cpu_check_features() doesn't need to do anything on mac/arm since all
-@@ -144,6 +165,15 @@ static void _cpu_check_features(void)
+@@ -144,7 +162,16 @@
      len = sizeof(val);
      arm_cpu_enable_pmull = sysctlbyname("hw.optional.arm.FEAT_PMULL", &val, &len, 0, 0) == 0
                 && val != 0;
-+#elif defined(ARMV8_OS_OPENBSD)
-+#if defined(ARMV8_OPENBSD_HAVE_AUXV) && defined(AT_HWCAP) && \
++#elif defined(ARMV8_OS_BSD)
++#if defined(ARMV8_BSD_HAVE_AUXV) && defined(AT_HWCAP) && \
 +    defined(HWCAP_CRC32) && defined(HWCAP_PMULL)
 +    unsigned long features = 0;
 +    if (elf_aux_info(AT_HWCAP, &features, sizeof(features)) == 0) {
 +        arm_cpu_enable_crc32 = !!(features & HWCAP_CRC32);
 +        arm_cpu_enable_pmull = !!(features & HWCAP_PMULL);
 +    }
-+#endif
  #endif
++#endif
  }
  #endif
+ #elif defined(X86_NOT_WINDOWS) || defined(X86_WINDOWS)
