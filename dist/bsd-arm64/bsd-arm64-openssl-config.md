@@ -21,7 +21,11 @@ The builds for openbsd-arm64 and netbsd-arm64 are configured `--openssl-no-asm`,
 of any flavour is involved, and this patch points both at OpenSSL's portable C
 configuration for aarch64, `linux-aarch64/no-asm`:
 
-- `openssl_no_asm.gypi`: `freebsd`, `openbsd` and `netbsd` in a separate arm64 entry;
+- `openssl_no_asm.gypi` and `openssl-cl_no_asm.gypi`: select the portable
+  AArch64 sources for both the library and the CLI on FreeBSD, OpenBSD
+  and NetBSD;
+- the CLI links against libc for `dlopen` on NetBSD, which has no separate
+  `libdl`;
 - each `*_no-asm.h` dispatcher: a `(__FreeBSD__ || __OpenBSD__ || __NetBSD__)
   && __aarch64__` branch, before the Windows x64 entry, including the header the
   Linux aarch64 branch of that same file includes.

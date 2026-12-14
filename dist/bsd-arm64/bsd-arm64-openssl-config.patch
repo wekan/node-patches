@@ -414,3 +414,32 @@ index 8169f60..aa36cbc 100644
      }, 'target_arch=="arm" and OS in ("linux", "android")', {
        'includes': ['config/archs/linux-armv4/no-asm/openssl.gypi'],
      }, 'target_arch=="arm64" and OS in ("linux", "android", "openharmony")', {
+diff --git a/deps/openssl/openssl-cl_no_asm.gypi b/deps/openssl/openssl-cl_no_asm.gypi
+--- a/deps/openssl/openssl-cl_no_asm.gypi
++++ b/deps/openssl/openssl-cl_no_asm.gypi
+@@ -6,6 +6,8 @@
+       'includes': ['config/archs/linux-ppc64le/no-asm/openssl-cl.gypi'],
+     }, 'target_arch=="s390x" and OS=="linux"', {
+       'includes': ['config/archs/linux64-s390x/no-asm/openssl-cl.gypi'],
++    }, 'target_arch=="arm64" and OS in ("freebsd", "openbsd", "netbsd")', {
++      'includes': ['config/archs/linux-aarch64/no-asm/openssl-cl.gypi'],
+     }, 'target_arch=="arm" and OS in ("linux", "android")', {
+       'includes': ['config/archs/linux-armv4/no-asm/openssl-cl.gypi'],
+     }, 'target_arch=="arm64" and OS in ("linux", "android", "openharmony")', {
+diff --git a/deps/openssl/config/archs/linux-aarch64/no-asm/openssl-cl.gypi b/deps/openssl/config/archs/linux-aarch64/no-asm/openssl-cl.gypi
+--- a/deps/openssl/config/archs/linux-aarch64/no-asm/openssl-cl.gypi
++++ b/deps/openssl/config/archs/linux-aarch64/no-asm/openssl-cl.gypi
+@@ -100,6 +100,12 @@
+     './include',
+   ],
+   'cflags' : ['<@(openssl_cflags_linux-aarch64)'],
+-  'libraries': ['<@(openssl_ex_libs_linux-aarch64)'],
++  'conditions': [
++    ['OS=="netbsd"', {
++      'libraries': ['-lm', '-pthread'],
++    }, {
++      'libraries': ['<@(openssl_ex_libs_linux-aarch64)'],
++    }],
++  ],
+   'sources': ['<@(openssl_cli_srcs_linux-aarch64)'],
+ }
