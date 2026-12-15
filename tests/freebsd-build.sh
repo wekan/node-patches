@@ -103,5 +103,43 @@ chmod +x "$work/configure" "$work/bin/gmake" "$work/bin/sysctl"
    exit 1
  fi
  grep -q 'is not a PIE' nopie.log
+ # Stop a build once it has written a checkpoint. Only the test process
+ # receives the deadline signal; the production VM cleanup is stubbed here.
+ rm out/Makefile out/Release/node
+ mv bin/gmake bin/gmake-finish
+ cat > bin/gmake <<'SH'
+#!/bin/sh
+set -eu
+printf '%s\n' partial > out/freebsd-checkpoint
+exec /bin/sleep 120
+SH
+ cat > bin/date <<'SH'
+#!/bin/sh
+if [ "$1" = +%s ]; then
+ for i in 1 2 3 4 5; do
+  [ -f out/freebsd-checkpoint ] && break
+  /bin/sleep 1
+ done
+ test -f out/freebsd-checkpoint || exit 1
+ echo 2
+else
+ echo 'test deadline'
+fi
+SH
+ printf '%s\n' '#!/bin/sh' 'exit 0' > bin/pkill
+ chmod +x bin/gmake bin/date bin/pkill
+ STAGE_DEADLINE=1 sh build.sh
+ test -f .stage-partial
+ test -f out/Makefile
+ test ! -e out/Release/node
+
+ # Resume the same output tree. Removing configure turns any accidental
+ # reconfiguration into a failure, even if make would eventually finish.
+ mv bin/gmake-finish bin/gmake
+ rm configure
+ sh build.sh
+ test "$(cat out/freebsd-checkpoint)" = partial
+ test ! -e .stage-partial
+ ./out/Release/node
 )
 echo 'freebsd-build: workflow exports native C/C++ toolchain; C++20 compile/run and negative regression pass.'
