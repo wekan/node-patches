@@ -69,6 +69,11 @@ handled (their commits carry the short description and link).
   The emulated build saves its workspace before the job limit and resumes
   in an identical FreeBSD VM. The finished binary still needs the PIE
   check and native runtime smoke test before it is eligible for release.
+- [Test the FreeBSD stage handoff](https://github.com/wekan/node-patches/commit/c5dc184948928ce7a69b27a317a6ef4862e3e12c)
+  and [verify restored timestamps](https://github.com/wekan/node-patches/commit/c4479f29728865ff244d706fc21742d8fc7b4903).
+  The local checks cover stopping at the deadline, resuming without
+  configure, removing the partial marker, and preserving object timestamps.
+
 
 # v26.15.0 2026-12-14 node-patches release
 
