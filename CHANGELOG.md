@@ -63,6 +63,13 @@ handled (their commits carry the short description and link).
 
 </details>
 
+# Upcoming node-patches release
+
+- [Resume FreeBSD ARM64 Node builds across CI stages](https://github.com/wekan/node-patches/commit/96760ce17afcbb38a32707f7154d6208798f181d). Thanks to xet7.
+  The emulated build saves its workspace before the job limit and resumes
+  in an identical FreeBSD VM. The finished binary still needs the PIE
+  check and native runtime smoke test before it is eligible for release.
+
 # v26.15.0 2026-12-14 node-patches release
 
 - [Select the no-assembly OpenSSL CLI on BSD ARM64](https://github.com/wekan/node-patches/commit/963b0fe37de73f67355a69cd2b0ad4eb9d5da875). Thanks to xet7.
