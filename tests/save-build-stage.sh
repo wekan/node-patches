@@ -22,7 +22,13 @@ grep -q '^STAGED_PARTIAL=true$' "$work/env"
 mkdir "$work/restored"
 (cd "$work/restored" && tar --zstd -xpf "$ws/stage.tar.zst")
 [ "$(find "$work/restored/out/Release/obj" -name '*.o' | wc -l)" -eq 3000 ]
-[ "$(stat -c %Y "$work/restored/out/Release/obj/f1.o")" = "$(stat -c %Y "$ws/out/Release/obj/f1.o")" ]
+python3 - "$ws/out/Release/obj/f1.o" "$work/restored/out/Release/obj/f1.o" <<'PYTHON'
+from pathlib import Path
+import sys
+
+original, restored = (Path(path).stat().st_mtime_ns for path in sys.argv[1:])
+assert restored == original, f"build object timestamp changed: {original} -> {restored}"
+PYTHON
 grep -q '^VERSION=v0$' "$work/restored/.stage-env"
 [ ! -e "$work/restored/stage.tar.zst" ] || { echo 'FAIL: the archive contains itself' >&2; exit 1; }
 # v26.13.0: a stage that finished its build was still saved as partial,
