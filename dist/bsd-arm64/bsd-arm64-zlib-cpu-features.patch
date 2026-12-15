@@ -4,12 +4,12 @@
  #include "cpu_features.h"
  #include "zutil.h"
  
-+/* FreeBSD and OpenBSD on arm64 build the CRC32 code with zlib's NEON
++/* BSD systems on arm64 build the CRC32 code with zlib's NEON
 + * targets. Detect CPU support before calling it, leaving the portable code
 + * enabled when the kernel does not expose the feature bits. */
-+#if defined(__aarch64__) && (defined(__FreeBSD__) || defined(__OpenBSD__))
++#if defined(__aarch64__) && (defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__))
 +#define ARMV8_OS_BSD
-+#if defined(__has_include)
++#if !defined(__NetBSD__) && defined(__has_include)
 +#if __has_include(<sys/auxv.h>)
 +#include <sys/auxv.h>
 +#define ARMV8_BSD_HAVE_AUXV

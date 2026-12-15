@@ -773,6 +773,12 @@ else
   fail "save-build-stage.sh cannot save a staged workspace"
 fi
 
+if sh "$ROOT/tests/netbsd-cleanup.sh"; then
+  ok "NetBSD waits for the workspace mount and preserves build status"
+else
+  fail "NetBSD staged workspace cleanup regression"
+fi
+
 if bash "$ROOT/tests/freebsd-build.sh"; then
   ok "FreeBSD selects the native compiler for configure and make"
 else

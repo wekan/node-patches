@@ -22,10 +22,22 @@ scratch="$(mktemp -d "$scratch_root/netbsd32.XXXXXX")"
 guest="$scratch/root"
 mounted=false
 cleanup() {
-  if $mounted; then umount "$guest/work" || return 1; fi
+  if $mounted; then
+    # Compiler descendants may still be releasing /work after the deadline.
+    # Never remove the guest while the source tree is mounted inside it.
+    retries=30
+    until umount "$guest/work"; do
+      if [ "$retries" -eq 0 ]; then
+        echo "NetBSD workspace still mounted at $guest/work" >&2
+        return 1
+      fi
+      retries=$((retries - 1))
+      sleep 2
+    done
+  fi
   rm -rf "$scratch"
 }
-trap cleanup EXIT
+trap 'status=$?; cleanup || exit 1; exit "$status"' EXIT
 mkdir -p "$guest"
 base_url="https://archive.netbsd.org/pub/NetBSD-archive/NetBSD-10.1/$sets_arch/binary/sets"
 curl -fsSL --retry 3 "$base_url/SHA512" -o "$scratch/SHA512"
