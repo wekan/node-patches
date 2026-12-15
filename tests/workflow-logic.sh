@@ -228,7 +228,7 @@ grep -qE 'uses: vmactions/freebsd-vm@[0-9a-f]{40}( |$)' "$ALL" \
   || fail "FreeBSD VM action is absent or not commit-pinned"
 grep -A5 -- '- platform: freebsd-arm64' "$ALL" | grep -q 'vm_arch: aarch64' \
   && grep -A5 -- '- platform: freebsd-arm64' "$ALL" | grep -q 'configure_flags: --openssl-no-asm' \
-  && grep -A28 'name: Build natively in FreeBSD' "$ALL" | grep -q 'runtime-smoke.sh' \
+  && grep -A12 'name: Build natively in FreeBSD' "$ALL" | grep -q 'build-openbsd.sh' \
   && [ "$(bash "$ROOT/releases/dist-dirs-for.sh" freebsd-arm64 | tr '\n' ' ')" = "all bsd-arm64 " ] \
   && ok "FreeBSD ARM64 uses its VM, OpenSSL configuration and native runtime smoke test" \
   || fail "FreeBSD ARM64 is missing VM, OpenSSL or runtime verification wiring"
@@ -252,8 +252,8 @@ RESUME="$ROOT/.github/workflows/openbsd-resume.yml"
 grep -q 'mount -u -o wxallowed "$fs"' "$OBSD" \
   && ok "OpenBSD builds on a wxallowed filesystem (mksnapshot runs JIT code)" \
   || fail "OpenBSD build does not mount its workspace wxallowed"
-[ "$(grep -c 'run: sh _patches/releases/build-openbsd.sh ' "$ALL" "$RESUME" | awk -F: '{s+=$2} END {print s}')" = 2 ] \
-  && ok "the initial and resume OpenBSD jobs use the same build script" \
+[ "$(grep -c 'run: sh _patches/releases/build-openbsd.sh ' "$ALL" "$RESUME" | awk -F: '{s+=$2} END {print s}')" = 4 ] \
+  && ok "the initial and resume FreeBSD and OpenBSD jobs use the same build script" \
   || fail "a BSD build step does not run releases/build-openbsd.sh"
 # Staged openbsd-arm64 (an emulated VM cannot finish within a job): a deadline
 # that stops gmake and marks the tree, a save that keeps timestamps, a resume
@@ -338,7 +338,7 @@ for n in range(2, LAST + 1):
     assert j['uses'] == './.github/workflows/openbsd-resume.yml'
     assert prev in j['needs'] and '!cancelled()' in j['if'] and 'always()' not in j['if']  # runs after a failed stage, stops on cancel
     rows = j['strategy']['matrix']['include']
-    assert [row['platform'] for row in rows] == ['openbsd-arm64', 'netbsd-arm64', 'netbsd-armv7', 'netbsd-armv6']
+    assert [row['platform'] for row in rows] == ['openbsd-arm64', 'freebsd-arm64', 'netbsd-arm64', 'netbsd-armv7', 'netbsd-armv6']
     assert j['with']['configure_flags'] == '${{ matrix.configure_flags }}'
     assert j['strategy']['fail-fast'] is False
     w = j['with']
@@ -356,6 +356,17 @@ root = os.path.dirname(os.path.dirname(sys.argv[1]))
 resume = yaml.safe_load(open(os.path.join(root, 'workflows/openbsd-resume.yml')))
 assert resume['permissions'].get('actions') == 'read'
 steps = resume['jobs']['resume']['steps']
+build_steps = jobs['build']['steps']
+freebsd_start = next(s for s in build_steps if s.get('name') == 'Build natively in FreeBSD')
+freebsd_resume = next(s for s in steps if s.get('name') == 'Build natively in FreeBSD')
+assert build_steps.index(next(s for s in build_steps if s.get('name') == 'Set the build deadline (staged platform)')) < build_steps.index(freebsd_start)
+assert next(row for row in jobs['build']['strategy']['matrix']['include'] if row['platform'] == 'freebsd-arm64')['staged']
+assert freebsd_start['uses'] == freebsd_resume['uses']
+for field in ('release', 'sync-time', 'envs', 'prepare'):
+    assert freebsd_start['with'][field] == freebsd_resume['with'][field]
+assert freebsd_start['with']['envs'] == 'STAGE_DEADLINE'
+assert 'build-openbsd.sh' in freebsd_resume['with']['run']
+
 ask = next(s for s in steps if s.get('id') == 'staged')
 fetch = next(s for s in steps if s.get('id') == 'fetch')
 assert steps.index(ask) < steps.index(fetch) and 'continue-on-error' not in fetch

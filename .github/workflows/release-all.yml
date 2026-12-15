@@ -612,6 +612,7 @@ jobs:
             runs_on: ubuntu-24.04
             configure_flags: --openssl-no-asm
             timeout_minutes: 355
+            staged: true
           # OpenBSD and NetBSD: Node.js does not release them, so the patch sets
           # the OS packagers keep are carried here, adapted to Node 26 -
           # dist/openbsd from OpenBSD ports' lang/node, dist/netbsd from
@@ -1173,35 +1174,6 @@ jobs:
             bash -ec 'cp /smoke/node /smoke/runtime-smoke.cjs "$HOME/" && chmod +x "$HOME/node" &&
               "$HOME/node" --version && "$HOME/node" "$HOME/runtime-smoke.cjs" "${{ matrix.platform }}"'
 
-      - name: Build natively in FreeBSD
-        if: ${{ env.BUILD_THIS == 'true' && matrix.mode == 'freebsd' }}
-        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
-        with:
-          release: '14.3'
-          arch: ${{ matrix.vm_arch }}
-          prepare: pkg install -y python3 gmake ninja pkgconf
-          run: |
-            set -eu
-            # FreeBSD ships Clang as cc/c++, not gcc/g++. Node defaults to the
-            # latter here, and its missing-compiler probe raises ValueError
-            # before configure can explain which executable is absent.
-            # Export for both configure and the generated gmake build.
-            export CC=cc CXX=c++
-            # A PIE. FreeBSD's cc links a non-PIE by default, and lld gives it
-            # two bss-like segments (RELRO in a PT_LOAD of its own), which LIEF
-            # cannot add a segment to: WeKan v12.51's freebsd-x64 single file
-            # stopped with "Failed to relocate ELF program headers". A PIE is
-            # shifted instead, and LIEF adjusts every x86-64 relocation.
-            export CFLAGS=-fPIE CXXFLAGS=-fPIE LDFLAGS=-pie
-            ./configure ${{ matrix.configure_flags }}
-            gmake -j"$(sysctl -n hw.ncpu)"
-            strip out/Release/node
-            if ! LC_ALL=C readelf -h out/Release/node | grep -q 'Type:[[:space:]]*DYN '; then
-              LC_ALL=C readelf -h out/Release/node | grep 'Type:'
-              echo 'out/Release/node is not a PIE.' >&2; exit 1
-            fi
-            sh _patches/tests/runtime-smoke.sh ./out/Release/node ${{ matrix.platform }}
-
       # A staged platform builds until a deadline that leaves the rest of the
       # job for copying the tree back out of the VM and saving it (60 minutes
       # of the 355). Every other OpenBSD build has no deadline.
@@ -1209,6 +1181,17 @@ jobs:
         if: ${{ env.BUILD_THIS == 'true' && matrix.staged == true }}
         shell: bash
         run: echo "STAGE_DEADLINE=$(( JOB_START + 295 * 60 ))" >> "$GITHUB_ENV"
+
+      - name: Build natively in FreeBSD
+        if: ${{ env.BUILD_THIS == 'true' && matrix.mode == 'freebsd' }}
+        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        with:
+          release: '14.3'
+          arch: ${{ matrix.vm_arch }}
+          sync-time: true
+          envs: 'STAGE_DEADLINE'
+          prepare: pkg install -y python3 gmake ninja pkgconf
+          run: sh _patches/releases/build-openbsd.sh ${{ matrix.platform }} ${{ matrix.configure_flags }}
 
       - name: Build natively in OpenBSD
         if: ${{ env.BUILD_THIS == 'true' && matrix.mode == 'openbsd' }}
@@ -1391,6 +1374,7 @@ jobs:
       matrix:
         include:
           - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: freebsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
           - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
@@ -1417,6 +1401,7 @@ jobs:
       matrix:
         include:
           - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: freebsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
           - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
@@ -1443,6 +1428,7 @@ jobs:
       matrix:
         include:
           - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: freebsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
           - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
@@ -1469,6 +1455,7 @@ jobs:
       matrix:
         include:
           - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: freebsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
           - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
@@ -1495,6 +1482,7 @@ jobs:
       matrix:
         include:
           - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: freebsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
           - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
@@ -1521,6 +1509,7 @@ jobs:
       matrix:
         include:
           - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: freebsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
           - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
@@ -1547,6 +1536,7 @@ jobs:
       matrix:
         include:
           - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: freebsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
           - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
@@ -1573,6 +1563,7 @@ jobs:
       matrix:
         include:
           - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: freebsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
           - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
@@ -1599,6 +1590,7 @@ jobs:
       matrix:
         include:
           - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: freebsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
           - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
@@ -1625,6 +1617,7 @@ jobs:
       matrix:
         include:
           - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: freebsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
           - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
@@ -1651,6 +1644,7 @@ jobs:
       matrix:
         include:
           - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: freebsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
           - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
@@ -1677,6 +1671,7 @@ jobs:
       matrix:
         include:
           - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: freebsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
           - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}
@@ -1703,6 +1698,7 @@ jobs:
       matrix:
         include:
           - {platform: openbsd-arm64, configure_flags: --openssl-no-asm}
+          - {platform: freebsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-arm64, configure_flags: --openssl-no-asm}
           - {platform: netbsd-armv7, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=neon --no-cross-compiling"}
           - {platform: netbsd-armv6, configure_flags: "--dest-cpu=arm --with-arm-float-abi=hard --with-arm-fpu=vfp --no-cross-compiling"}

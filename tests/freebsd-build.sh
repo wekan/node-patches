@@ -6,7 +6,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/bin" "$work/out/Release" "$work/_patches/tests"
+mkdir -p "$work/bin" "$work/out/Release" "$work/_patches/tests" "$work/_patches/releases"
+cp "$ROOT/releases/build-openbsd.sh" "$work/_patches/releases/"
 python3 - "$ROOT/.github/workflows/release-all.yml" "$work/build.sh" <<'PY'
 import re, sys, yaml
 workflow = yaml.safe_load(open(sys.argv[1]))
@@ -25,6 +26,7 @@ set -eu
 command -v "$CC"
 command -v "$CXX"
 "$CC" -E -P -x c /dev/null > /dev/null
+: > out/Makefile
 SH
 cat > "$work/bin/gmake" <<'SH'
 #!/bin/sh
@@ -85,17 +87,18 @@ chmod +x "$work/configure" "$work/bin/gmake" "$work/bin/sysctl"
  ./out/Release/node
  # A regression to inherited/default gcc/g++ must fail, not merely produce
  # a successful compile using the host's coincidentally installed compiler.
- sed '/export CC=cc CXX=c++/d' build.sh > broken.sh
- if sh broken.sh > negative.log 2>&1; then
+ rm -f out/Makefile
+ sed '/export CC=cc CXX=c++/d' _patches/releases/build-openbsd.sh > broken.sh
+ if sh broken.sh freebsd-arm64 --openssl-no-asm > negative.log 2>&1; then
    echo 'FAIL: removing native compiler selection was not detected' >&2
    exit 1
  fi
  # The single-file injection needs a PIE here (WeKan v12.51 freebsd-x64):
  # building without the PIE flags must be caught by the workflow's own check.
  LC_ALL=C readelf -h out/Release/node | grep -q 'Type:[[:space:]]*DYN '
- sed '/export CFLAGS=-fPIE CXXFLAGS=-fPIE LDFLAGS=-pie/d' build.sh > nopie.sh
+ sed '/export CFLAGS=-fPIE CXXFLAGS=-fPIE LDFLAGS=-pie/d' _patches/releases/build-openbsd.sh > nopie.sh
  grep -q "Type:\[\[:space:\]\]\*DYN " nopie.sh
- if sh nopie.sh > nopie.log 2>&1; then
+ if sh nopie.sh freebsd-arm64 --openssl-no-asm > nopie.log 2>&1; then
    echo 'FAIL: a non-PIE FreeBSD node was not detected' >&2
    exit 1
  fi

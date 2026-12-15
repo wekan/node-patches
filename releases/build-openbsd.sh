@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build Node.js natively inside the OpenBSD or NetBSD VM, from
+# Build Node.js natively inside the FreeBSD, OpenBSD or NetBSD VM, from
 # the patched upstream tree in the current directory.
 #
 #   sh _patches/releases/build-openbsd.sh <platform> [configure flags...]
@@ -38,6 +38,11 @@ case "$platform" in
     case "${NETBSD32_PORT:-}" in
       i386|earmv6hf|earmv7hf) export CFLAGS_host="$CFLAGS" CXXFLAGS_host="$CXXFLAGS" ;;
     esac
+    ;;
+  freebsd-*)
+    export CC=cc CXX=c++
+    # FreeBSD single-file injection requires a position-independent executable.
+    export CFLAGS=-fPIE CXXFLAGS=-fPIE LDFLAGS=-pie
     ;;
   openbsd-*)
     # V8 runs generated code from mksnapshot and needs a wxallowed filesystem.
@@ -108,7 +113,10 @@ if [ -n "$stamps" ] && ! grep -q '^\.SECONDARY: .*\.intermediate' out/Makefile; 
   printf '\n# releases/build-openbsd.sh: keep action stamps between staged builds.\n.SECONDARY:%s\n' "$stamps" >> out/Makefile
 fi
 
-jobs="$(sysctl -n hw.ncpuonline)"
+case "$platform" in
+  freebsd-*) jobs="$(sysctl -n hw.ncpu)" ;;
+  *) jobs="$(sysctl -n hw.ncpuonline)" ;;
+esac
 if [ -n "${STAGE_DEADLINE:-}" ]; then
   echo "Building until $(date -r "$STAGE_DEADLINE") at the latest; the rest goes to the next job."
   gmake -j"$jobs" &
@@ -141,6 +149,12 @@ fi
 
 strip out/Release/node
 case "$platform" in
+  freebsd-*)
+    if ! LC_ALL=C readelf -h out/Release/node | grep -q 'Type:[[:space:]]*DYN '; then
+      echo 'out/Release/node is not a PIE.' >&2; exit 1
+    fi
+    exec sh _patches/tests/runtime-smoke.sh ./out/Release/node "$platform"
+    ;;
   netbsd-*)
     /usr/sbin/paxctl +m out/Release/node
     if [ -n "${NETBSD32_PORT:-}" ]; then

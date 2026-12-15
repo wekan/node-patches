@@ -1,4 +1,4 @@
-# Resume a staged OpenBSD or NetBSD ARM64 build.
+# Resume a staged FreeBSD, OpenBSD or NetBSD build.
 #
 # The ARM64 guests run under emulation. The initial job builds until its
 # deadline and saves <platform>-stage-1. Each stage restores the previous
@@ -104,6 +104,17 @@ jobs:
         if: ${{ env.RESUMING == 'true' }}
         shell: bash
         run: echo "STAGE_DEADLINE=$(( JOB_START + 295 * 60 ))" >> "$GITHUB_ENV"
+
+      - name: Build natively in FreeBSD
+        if: ${{ env.RESUMING == 'true' && inputs.platform == 'freebsd-arm64' }}
+        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        with:
+          release: '14.3'
+          arch: ${{ inputs.vm_arch }}
+          sync-time: true
+          envs: 'STAGE_DEADLINE'
+          prepare: pkg install -y python3 gmake ninja pkgconf
+          run: sh _patches/releases/build-openbsd.sh ${{ inputs.platform }} ${{ inputs.configure_flags }}
 
       - name: Build natively in OpenBSD
         if: ${{ env.RESUMING == 'true' && inputs.platform == 'openbsd-arm64' }}
