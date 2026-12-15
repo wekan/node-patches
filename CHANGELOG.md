@@ -65,6 +65,11 @@ handled (their commits carry the short description and link).
 
 # Upcoming node-patches release
 
+- [Fix NetBSD ARM build failures](https://github.com/wekan/node-patches/commit/9d159b910c1fae6b14f16f7d04183186216f9c3e). Thanks to xet7.
+  ARMv6 and ARMv7 wait up to a minute for the workspace mount to become
+  idle after a build checkpoint. ARM64 now links zlib's CPU feature
+  function and uses the portable CRC implementation.
+
 - [Resume FreeBSD ARM64 Node builds across CI stages](https://github.com/wekan/node-patches/commit/96760ce17afcbb38a32707f7154d6208798f181d). Thanks to xet7.
   The emulated build saves its workspace before the job limit and resumes
   in an identical FreeBSD VM. The finished binary still needs the PIE
