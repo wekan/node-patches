@@ -68,7 +68,12 @@ handled (their commits carry the short description and link).
 - [Fix NetBSD ARM build failures](https://github.com/wekan/node-patches/commit/9d159b910c1fae6b14f16f7d04183186216f9c3e). Thanks to xet7.
   ARMv6 and ARMv7 wait up to a minute for the workspace mount to become
   idle after a build checkpoint. ARM64 now links zlib's CPU feature
-  function and uses the portable CRC implementation.
+  function and uses the portable CRC implementation. In a NetBSD 10.1
+  AArch64 guest, the original v26.15.0 zlib sources failed to link with
+  undefined references to `cpu_check_features`. The patched sources linked,
+  and both `crc32` and `crc32_z` returned the expected checksum with the
+  ARM CRC32 and PMULL paths disabled. The full Node.js release build still
+  needs verification.
 
 - [Resume FreeBSD ARM64 Node builds across CI stages](https://github.com/wekan/node-patches/commit/96760ce17afcbb38a32707f7154d6208798f181d). Thanks to xet7.
   The emulated build saves its workspace before the job limit and resumes
