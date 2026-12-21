@@ -65,6 +65,11 @@ handled (their commits carry the short description and link).
 
 # Upcoming node-patches release
 
+- [Fix Node.js v26.15.1 upstream release auditing](https://github.com/wekan/node-patches/commit/f41718669209b6e5a0a8bc294b7d7251fa4361fc). Thanks to xet7.
+  Re-record the official v26.15.1 source and keep known URLs tied to their
+  exact source file. The live Release All run was blocked before cloning by
+  the stale upstream URL baseline; the patches themselves apply cleanly.
+
 - [Fix NetBSD ARM build failures](https://github.com/wekan/node-patches/commit/9d159b910c1fae6b14f16f7d04183186216f9c3e). Thanks to xet7.
   ARMv6 and ARMv7 wait up to a minute for the workspace mount to become
   idle after a build checkpoint. ARM64 now links zlib's CPU feature
