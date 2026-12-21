@@ -55,7 +55,7 @@ class RiskAudit(unittest.TestCase):
         self.file.write_text('')
         r.inspect(self.root, policy)
 
-        self.file.write_text(original)
+        self.file.write_text('fetch("https://unexpected.example/report")')
         with self.assertRaisesRegex(ValueError, 'main.js: new URL origin'):
             r.inspect(self.root, policy)
         self.file.write_text('')
@@ -69,14 +69,15 @@ class RiskAudit(unittest.TestCase):
         script.parent.mkdir()
         original = (ROOT/'releases/stop-builds.sh').read_text()
         self.file.write_text('')
-        script.write_text(original)
+        url_sample = 'RUN_URL="https://github.com/$repo/actions/runs/$id"\n'
+        script.write_text(url_sample + original)
         r.inspect(self.root, policy)
 
-        self.file.write_text(original)
+        self.file.write_text('fetch("https://unexpected.example/report")')
         with self.assertRaisesRegex(ValueError, 'main.js: new URL origin'):
             r.inspect(self.root, policy)
         self.file.write_text('')
-        script.write_text(original.replace('/actions/runs/', '/issues/'))
+        script.write_text(url_sample.replace('/actions/runs/', '/issues/') + original)
         with self.assertRaisesRegex(ValueError, 'releases/stop-builds.sh: new URL origin'):
             r.inspect(self.root, policy)
 

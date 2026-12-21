@@ -67,8 +67,6 @@ def inspect(root, policy):
     actual = collect(root, policy)
     baseline = policy.get('files', {})
     known_urls = set(policy.get('allowUrls', []))
-    for entry in baseline.values():
-        known_urls.update(entry.get('urls', []))
     initialized = policy.get('initialized', bool(baseline))
     if not initialized:
         print('::warning::No URL baseline yet; checking known hashes and keywords only.', file=sys.stderr)
@@ -87,11 +85,14 @@ def inspect(root, policy):
         if old.get('reason') and entry['sha256'] == old.get('sha256'):
             print(f'Info: {name}: known reference: {old["reason"]}')
         for url in entry['urls']:
-            if url in known_urls:
+            allowed_by_pattern = any(
+                re.fullmatch(pattern, url)
+                for pattern in policy.get('allowUrlPatternsByFile', {}).get(name, [])
+            )
+            allowed = url in known_urls or url in old.get('urls', []) or allowed_by_pattern
+            if allowed:
                 known_url_count += 1
-            allowed = any(re.fullmatch(pattern, url) for pattern in
-                          policy.get('allowUrlPatternsByFile', {}).get(name, []))
-            if initialized and url not in known_urls and not allowed:
+            if initialized and not allowed:
                 # Do not expose query strings or credentials in logs.
                 from urllib.parse import urlsplit
                 parsed = urlsplit(url)
