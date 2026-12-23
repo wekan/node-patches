@@ -63,6 +63,10 @@ handled (their commits carry the short description and link).
 
 </details>
 
+# Upcoming node-patches release
+
+- [Add a Setup menu and `git-pull` and `git-push` commands to both build scripts](https://github.com/wekan/node-patches/commit/6a521f49b5f886a0a21adc77075010044605018f). Thanks to xet7.
+
 # v26.15.1 2026-12-21 node-patches release
 
 - [Fix Node.js v26.15.1 upstream release auditing](https://github.com/wekan/node-patches/commit/f41718669209b6e5a0a8bc294b7d7251fa4361fc). Thanks to xet7.
