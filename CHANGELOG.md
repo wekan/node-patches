@@ -65,6 +65,9 @@ handled (their commits carry the short description and link).
 
 # Upcoming node-patches release
 
+- [Stop remaining 32-bit NetBSD build processes before saving a checkpoint](https://github.com/wekan/node-patches/commit/2ef00ba3f0c1e22b7f445c9c4af681419fa42d63). Thanks to xet7.
+  ARMv6 and ARMv7 builds could lose a stage when the workspace stayed busy
+  after gmake stopped at the deadline.
 - [Add a Setup menu and `git-pull` and `git-push` commands to both build scripts](https://github.com/wekan/node-patches/commit/6a521f49b5f886a0a21adc77075010044605018f). Thanks to xet7.
 
 # v26.15.1 2026-12-21 node-patches release
