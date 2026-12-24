@@ -773,7 +773,7 @@ else
   fail "save-build-stage.sh cannot save a staged workspace"
 fi
 
-if sh "$ROOT/tests/netbsd-cleanup.sh"; then
+if python3 "$ROOT/tests/netbsd32-stage.py" && sh "$ROOT/tests/netbsd-cleanup.sh"; then
   ok "NetBSD waits for the workspace mount and preserves build status"
 else
   fail "NetBSD staged workspace cleanup regression"

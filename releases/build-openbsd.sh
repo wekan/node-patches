@@ -117,7 +117,11 @@ case "$platform" in
   freebsd-*) jobs="$(sysctl -n hw.ncpu)" ;;
   *) jobs="$(sysctl -n hw.ncpuonline)" ;;
 esac
-if [ -n "${STAGE_DEADLINE:-}" ]; then
+if [ -n "${STAGE_DEADLINE:-}" ] && [ -n "${NETBSD32_PORT:-}" ]; then
+  # The chroot must release its null mount before the stage can be saved.
+  python3.13 _patches/releases/netbsd32-stage.py gmake -j"$jobs"
+  if [ -f .stage-partial ]; then exit 0; fi
+elif [ -n "${STAGE_DEADLINE:-}" ]; then
   echo "Building until $(date -r "$STAGE_DEADLINE") at the latest; the rest goes to the next job."
   gmake -j"$jobs" &
   make_pid=$!
